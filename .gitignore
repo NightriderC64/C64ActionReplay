@@ -1,0 +1,12 @@
+# Build artifacts
+*.o
+*.bin
+
+# Editor files
+*.swp
+*.swo
+*~
+.DS_Store
+
+# VICE emulator snapshots
+*.vsf
