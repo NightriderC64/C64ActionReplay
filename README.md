@@ -8,8 +8,21 @@ Modified Commodore 64 Action Replay cartridge images that skip the copyright not
 |------|---------|--------|-------|
 | `Action_Replay_V6.0_6.0_1989_PAL.crt` | V6.0 (1989) | PAL | For European/Australian C64s |
 | `Action_Replay_V5.0_5.0_1988_NTSC.crt` | V5.0 (1988) | NTSC | For North American C64s |
+| `Action_Replay_V6.0_6.0_1989_PAL_silent.crt` | V6.0 (1989) | PAL | Silent variant (see below) |
+| `Action_Replay_V5.0_5.0_1988_NTSC_silent.crt` | V5.0 (1988) | NTSC | Silent variant (see below) |
 
-Both images carry the same 3-byte patch. The menu dispatch code is byte-identical between the two versions — only the video timing and version strings differ.
+All images carry the same boot patch. The menu dispatch code is byte-identical between V5 and V6 — only the video timing and version strings differ.
+
+### Silent Variants
+
+The standard patched images display a "FASTLOAD Vx.0 (C) DATEL" message on boot and change the cursor color to white. The silent variants add two further patches to bank 1 that suppress this:
+
+| Address | Original | Patched | Effect |
+|---------|----------|---------|--------|
+| `$8106`-`$812D` | `JSR $991A` + inline text | 40x `NOP` (`$EA`) | Skip the fastload banner message |
+| `$8474`-`$8475` | `LDA #$01` (white) | `LDA #$0E` (light blue) | Keep cursor the same color as the default text |
+
+The result is a clean boot straight to BASIC with no visible trace of the Action Replay.
 
 ## The Modification
 
