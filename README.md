@@ -1,6 +1,15 @@
-# C64 Action Replay V6.0 - Fastload Boot Patch
+# C64 Action Replay - Fastload Boot Patch
 
-Modified Commodore 64 Action Replay Professional V6.0 (1989, PAL) cartridge image that skips the copyright notice and menu screen on cold boot, jumping straight to fastload installation.
+Modified Commodore 64 Action Replay cartridge images that skip the copyright notice and menu screen on cold boot, jumping straight to fastload installation.
+
+## Cartridge Images
+
+| File | Version | Region | Notes |
+|------|---------|--------|-------|
+| `Action_Replay_V6.0_6.0_1989_PAL.crt` | V6.0 (1989) | PAL | For European/Australian C64s |
+| `Action_Replay_V5.0_5.0_1988_NTSC.crt` | V5.0 (1988) | NTSC | For North American C64s |
+
+Both images carry the same 3-byte patch. The menu dispatch code is byte-identical between the two versions — only the video timing and version strings differ.
 
 ## The Modification
 
@@ -25,8 +34,7 @@ A 3-byte patch at ROM address `$80E0` (file offset `$0130`):
 
 ## Project Structure
 
-- `Action_Replay_V6.0_6.0_1989_PAL.crt` — Patched cartridge image (VICE/CCS64 format)
-- `bank0.s` .. `bank3.s` — Disassembled source (ca65 syntax), one file per 8KB ROM bank
+- `bank0.s` .. `bank3.s` — Disassembled source of the PAL V6.0 ROM (ca65 syntax), one file per 8KB bank
 - `ar6.info` — da65 info file used to generate the disassembly
 - `ar6.cfg` — ld65 linker configuration
 - `Makefile` — Build and verify targets
@@ -37,14 +45,14 @@ Requires the [cc65](https://cc65.github.io/) toolchain (`ca65`, `ld65`).
 
 ```
 make          # Assemble all banks
-make verify   # Assemble and verify output matches the CRT image
+make verify   # Assemble and verify output matches the PAL CRT image
 make clean    # Remove build artifacts
 make help     # Show available targets
 ```
 
 ## File Format
 
-The `.crt` file uses the standard VICE/CCS64 cartridge image format:
+The `.crt` files use the standard VICE/CCS64 cartridge image format:
 
 - 64-byte CRT header (type 1: Action Replay)
 - 4 x CHIP packets, each with a 16-byte header + 8KB ROM data
@@ -52,6 +60,6 @@ The `.crt` file uses the standard VICE/CCS64 cartridge image format:
 
 ## Original Hardware
 
-- **Cartridge:** Action Replay Professional V6.0
-- **Manufacturer:** Datel Electronics Ltd, 1989
-- **Region:** PAL
+- **Cartridge:** Action Replay Professional V5.0 / V6.0
+- **Manufacturer:** Datel Electronics Ltd, 1988-1989
+- **Regions:** PAL, NTSC
