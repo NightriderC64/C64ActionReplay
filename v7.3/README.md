@@ -13,6 +13,9 @@ Ekran tytułowy: „ACTION REPLAY V7.3 PROFESSIONAL, DISTRIBUTED BY ATRAX 1991�
 | `drive/gen.py` | wycina bloki kodu stacji z ROM-u i generuje pliki `drive/*.info` |
 | `Makefile`, `verify.py` | `make verify` asembluje wszystko i porównuje z ROM-em |
 
+Sam obraz ROM-u (`ARv7.3.bin`) i wycięte bloki `drive/*.bin` nie są w repo (`.gitignore` pomija `*.bin`).
+Do `make verify` trzeba położyć `ARv7.3.bin` w tym katalogu i uruchomić `python3 drive/gen.py ARv7.3.bin`.
+
 Regeneracja źródeł: `python3 drive/gen.py ARv7.3.bin`, potem `da65 -i drive/X.info -o drive/X.s drive/X.bin`
 oraz `da65 -i ar7_bank2.info -o bank2.s bank2.bin` (`bank2.bin` = bajty `$4000-$5FFF` z ROM-u).
 

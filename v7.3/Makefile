@@ -23,7 +23,10 @@ drive: $(addprefix drive/,$(addsuffix .out,$(DRIVE)))
 drive/%.out: drive/%.o drive/%.info
 	$(LD65) -t none -S 0x$$(grep -o 'STARTADDR \$$[0-9A-F]*' drive/$*.info | cut -c12-) -o $@ $<
 
-verify: all ## Verify banks against ARv7.3.bin and drive code against the extracted blobs
+drive/%.bin: $(ROM) drive/gen.py
+	python3 drive/gen.py $(ROM)
+
+verify: all $(addprefix drive/,$(addsuffix .bin,$(DRIVE))) ## Verify banks against ARv7.3.bin and drive code against the extracted blobs
 	@python3 verify.py $(ROM) $(DRIVE)
 
 clean: ## Remove build artifacts
