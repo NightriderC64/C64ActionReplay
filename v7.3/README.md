@@ -1,0 +1,120 @@
+# Action Replay V7.3 (PAL): deasemblacja
+
+Źródło: zrzut ROM-u z cartridge'a Marcina (`ARv7.3.bin`, 32 KB, 4 banki po 8 KB, w każdym banku `$8000-$9FFF`).
+Ekran tytułowy: „ACTION REPLAY V7.3 PROFESSIONAL, DISTRIBUTED BY ATRAX 1991”, fastload „FASTLOAD 20 X (C) DATEL 1990”.
+
+## Pliki
+
+| Plik | Opis |
+|------|------|
+| `bank0.s` .. `bank3.s` | da65 całych banków (składnia ca65), asemblują się 1:1 do ROM-u |
+| `ar7.info`, `ar7_bank2.info` | pliki info dla da65; bank 2 ma etykiety i oznaczone bloki kodu stacji jako dane |
+| `drive/*.s` | kod stacji 1541 zdeasemblowany pod adresami, pod którymi działa w stacji, z nazwami procedur DOS 1541 (901229-05) |
+| `drive/gen.py` | wycina bloki kodu stacji z ROM-u i generuje pliki `drive/*.info` |
+| `Makefile`, `verify.py` | `make verify` asembluje wszystko i porównuje z ROM-em |
+
+Regeneracja źródeł: `python3 drive/gen.py ARv7.3.bin`, potem `da65 -i drive/X.info -o drive/X.s drive/X.bin`
+oraz `da65 -i ar7_bank2.info -o bank2.s bank2.bin` (`bank2.bin` = bajty `$4000-$5FFF` z ROM-u).
+
+## Mapa kodu stacji (bank 2)
+
+Wysyłanie kodu: `ar_upload` (`$88FF`). X wybiera bootstrap z tabeli `$9E96` (7 bajtów: źródło, adres M-W,
+adres M-E, liczba bloków po 34 B), Y wybiera etap z tabeli `$9EC0` (5 bajtów: źródło, liczba stron, adres exec).
+Bootstrap idzie przez M-W, potem linia M-E (`$0150`, liczba stron, exec, separator, nazwa, `$A0`), potem
+protokołem 2-bitowym strona `$0300` (zawsze z `$93C2`) i strony etapu do `$0400..`.
+
+| ROM | Uruchamiany w stacji | Co to jest | Plik |
+|-----|----------------------|------------|------|
+| `$8A2F` (67 B, wysyłane 68) | `$0150` | bootstrap 1541 (CRC 0x9F5F) | `drive/boot0150.s` |
+| `$93C2` | `$0300` | wspólna strona: odbiór kolejnych stron, `JMP ($0206)`, pętla komend loadera, nadawanie bajtu | `drive/page0300.s` |
+| `$94C1` (Y=0) | `$0400-$05F3`, exec `$0331` | LOAD: loader ścieżkowy (`$E0` = cała ścieżka, `$80` = sektor) | `drive/load0400.s` |
+| `$8E41` (Y=5) | `$0400-$04FC`, exec `$044F` | SAVE turbo | `drive/save0400.s` |
+| `$96B5` (Y=$1E) | `$0400`, exec `$0413` | loader łańcuchowy (sektor po sektorze), 1 strona | `drive/warpload0400.s` |
+| `$96B5` (3 strony) | `$0400`, exec `$0400` | loader WARP | `drive/warpload0400.s` |
+| `$9115` (Y=$0F) | `$0400`, exec `$0400` | SAVE WARP (`,W`) | `drive/warpsave0400.s` |
+| `$9294` (X=$15) | `$0300` | `@S`: szybkie kasowanie (CRC $82BE) | `drive/scratch0300.s` |
+| `$998A`, `$9A50`, `$9BC4` | | 1581 (bootstrap, load, save) i szybki format `@N`; jeszcze nieprzeanalizowane | |
+
+Strona druga ładowana przy SAVE (`$8F41..`) to już kod C64 i w stacji służy tylko jako bufor `$0500`.
+
+Porównanie z V6.0 PAL: kod stacji SAVE, WARP SAVE i `@S` jest identyczny bajt w bajt. Strona `$0300` i loader WARP różnią się
+tylko adresami (przesunięcie tablic), loader ścieżkowy jest nieco zmieniony, bootstrap ma 68 zamiast 70 bajtów.
+Logika SAVE po stronie C64 jest taka sama jak w V6, przesunięta; w 7.3 doszło wywołanie procedury ekranu w innym banku
+(`$8F87`/`$8F91`) przed transferem i po nim.
+
+### Sztuczka z separatorem (1541/1571)
+
+Separator z linii M-E jest zapisywany pod `$03A7`, czyli w miejsce opkodu instrukcji `STA $1801`. Przecinek `$2C`
+zamienia ją w `BIT $1801` (1541: nic nie robi), `$8D` zostawia `STA $1801` (1571: przełączanie 1/2 MHz, bit 5).
+`BIT $03A7` (bit 7) mówi potem kodowi, czy to 1571 (wtedy skoki do ROM-u 1571 `$99B5`, `$9774`).
+
+## SAVE turbo: pełna sekwencja
+
+Po stronie C64 (bank 2): `ar_save_entry` `$8C45` → `ar_save_turbo` `$8CE6`.
+
+1. Nazwa z `@` na początku: najpierw `S:` (kasowanie) przez zwykły kanał 15, potem zapis.
+2. `$8D25`: OPEN SA 1 z nazwą przez kernal `$F3D5` (LISTEN, `$F1`, nazwa, UNLISTEN). Błąd → ST=`$85`.
+3. `$8D34`: LISTEN, SECOND `$61`, wysyłane są 2 bajty (A = zwykle 0, X = pozostałość z rejestru), UNLISTEN.
+   Stacja ich nie zapisuje (trafiają do bufora kanału, który turbo pomija). Adres startowy jedzie w strumieniu turbo.
+4. `$8DE2`: upload kodu (X=0, Y=5 → exec `$044F`), wyliczenie liczby bloków (`$8DA2`): `$0200`=liczba bloków,
+   `$0201`=rozmiar ostatniego bloku, `$0202/3`=adres startowy.
+5. `$8D68`: wysłanie liczby bloków (1 bajt). Odczekanie 256×5 cykli (~1,3 ms), potem `BIT $DD00`:
+   CLK zwolniony → **FULL** (`$8F4E`: ST=`$55`).
+6. `$8D77..$8D93`: pętla bloków. Każda strona 256 B: [0] = ile bloków zostało po tym (0 = ostatni),
+   [1] = rozmiar ostatniego bloku, potem dane (pierwszy blok: [2..3] = adres startowy). `ar_send_page` czeka na
+   zwolniony CLK przed każdą stroną.
+7. Po ostatniej stronie **nie ma żadnego handshake'u**: `$8D95` → `$8F75` ST=0 → `$8728` przywrócenie stanu
+   (czeka na raster `$FC`, 0–20 ms) → powrót do `$8C8B`.
+8. `$8C8B`: kernal `$F642` = CLOSE: LISTEN dev, SECOND `$E1`, UNLISTEN.
+9. ST=`$55` → „FULL: <A> TRY AGAIN <B> QUIT”. ST bit 7 ustawiony → powrót z C=1, A = ST & `$7F` (błąd BASIC-a).
+   W trybie bezpośrednim przy ST≠0 drukowany jest kanał błędów.
+
+Po stronie stacji (`drive/save0400.s`):
+
+* `$044F`: `$82`=`$83`=1 (kanał/SA 1), odbiór liczby bloków. Jeśli wolnych bloków < 256 (`$02FC`=0) i
+  liczba−1 ≥ `$02FA` → `STY $1800` (CLK i DATA zwolnione) i `JMP $EB4B` (ponowna inicjalizacja DOS, komunikat 73,
+  otwarty plik przepada). Inaczej CLK zostaje w stanie niskim.
+* Kopiuje procedurę zapisu sektora z ROM (`$F575..`) do `$0300` (z `RTS` zamiast powrotu do pętli zadań) i odbiornik
+  z `$0162..` do `$0600`.
+* Pierwszy T/S bierze z bufora, który przydzielił OPEN (`getact`, `$06,X`), uruchamia zadanie `$E0` (kod `$0400`
+  w pętli zadań, ścieżka po ścieżce). Na każdy blok: odbiór do `$0500`, link (`nxtts` albo `00,rozmiar−1`), zapis,
+  `INC $B6` (licznik bloków kanału).
+* Koniec (`$04E6`): kopiuje 9 bajtów do `$0201` i skacze tam: `JSR clsdir` (`$DBA5`, wpis w katalogu), `JSR mapout`
+  (`$EEF4`, BAM), `JMP frechn` (`$D227`, zwolnienie kanału SA 1). Stacja sama zamyka plik, CLOSE `$E1` z C64 trafia
+  w już zamknięty kanał.
+* Błąd zadania (≥2) → `cmder2` (`$E60A`), komunikat błędu z T/S.
+
+### Skąd „?FILE NOT OPEN”
+
+Błąd BASIC-a nr 3 = FILE NOT OPEN, czyli ST=`$83`. Tak wychodzi, gdy stacja nie odpowie na ATN w CLOSE po zapisie:
+
+* LISTEN (`$ED0C` → `$ED36`): ATN i CLK w stan niski, 1 ms czekania, sprawdzenie DATA (`$ED40`). DATA nie jest niskie
+  → ST |= `$80` (device not present) i ATN jest od razu zwalniany (`$EDAD` → `$EE03`).
+* SECOND `$E1` idzie już **bez ATN**, nikt go nie potwierdza w ciągu 1 ms → ST |= `$03` (`$EDB0`).
+* Razem `$83` → A=3 → ?FILE NOT OPEN.
+
+Prawdziwa 1541 ma sprzętowe potwierdzenie ATN (bramka XOR na DATA), więc nawet gdy jeszcze zapisuje ostatnie sektory,
+katalog i BAM, DATA idzie w dół natychmiast. Kernal czeka potem na zwolnienie DATA **bez limitu czasu** (`$ED5A`).
+Emulacja musi więc ściągnąć DATA w ciągu ~1 ms od ATN, najprościej od razu po ostatnim bajcie ostatniej strony
+(C64 nie patrzy na magistralę aż do swojego ATN), i zwolnić je dopiero w zwykłej obsłudze ATN.
+
+## Szybkie kasowanie `@S` (CRC $82BE)
+
+Linia: `M-E 00 03 "S:nazwa" $A0`. Kod (`drive/scratch0300.s`) robi to co DOS (`parse`, `ffst`/`ffre`), ale dla plików
+o typie `& $0F == $0A` (pliki WARP) nie idzie po łańcuchu sektorów, tylko zwalnia w BAM wyliczone pozycje:
+od T/S z wpisu katalogu, sektor +2, po przekroczeniu liczby sektorów przejście na nieparzyste/następną ścieżkę,
+z pominięciem ścieżki 18, tyle bloków, ile w polu `$1C` wpisu. Inne pliki: skok do zwykłego kasowania DOS (`$C835`).
+Koniec przez `sc30` (`01, FILES SCRATCHED`).
+
+## WARP
+
+* Zapis: nazwa kończąca się na `,W` → `$BF`=`$F0` (240 bajtów na blok zamiast 254). Kod stacji `$9115` szuka ciągłego
+  obszaru wolnych bloków (przeplot 2, ścieżki po kolei, bez 18), zajmuje je w BAM, tworzy wpis katalogu typu `$CA`
+  (zablokowany, typ `$0A`) i zapisuje sektory we własnym formacie.
+* Odczyt: C64 (`$880F`) dla pliku typu `$0A` wysyła komendę `$F0` + 2 parametry (liczba bloków), na co loader
+  ścieżkowy (`$05A3`) przyjmuje 3 kolejne strony do `$0400` i skacze do `$0400` → `$0456`.
+* Format sektora WARP: zwykły nagłówek, potem 320 bajtów na dysku, każdy dekodowany jedną tablicą (`$04E4+X`,
+  przeplecioną z kodem) na wartość 6-bitową, z sumą kontrolną XOR. 320 × 6 bitów = 240 bajtów danych. Wartości idą
+  do C64 po 3 pary bitów. Na końcu (licznik = 0 albo błąd) stacja robi `JMP $EB4B` (reinit DOS).
+* Wniosek dla SD2IEC: zawartość sektorów WARP nie mieści się w zwykłym D64 (to nie są standardowe bloki GCR),
+  potrzebny byłby G64 albo własna reprezentacja.

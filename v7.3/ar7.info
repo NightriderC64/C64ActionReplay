@@ -1,0 +1,12 @@
+GLOBAL {
+    STARTADDR $8000;
+    CPU "6502";
+    COMMENTS 2;
+};
+
+# Last 16 bytes are a data table / string area, not code
+RANGE {
+    START $9FF0;
+    END   $9FFF;
+    TYPE  ByteTable;
+};

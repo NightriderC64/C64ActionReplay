@@ -49,6 +49,7 @@ A 3-byte patch at ROM address `$80E0` (file offset `$0130`):
 
 - `bank0.s` .. `bank3.s` — Disassembled source of the PAL V6.0 ROM (ca65 syntax), one file per 8KB bank
 - `ar6.info` — da65 info file used to generate the disassembly
+- `v7.3/` — disassembly of Action Replay V7.3 PAL (all 4 banks plus the 1541 drive code: turbo load/save, warp, `@S`), see `v7.3/README.md`
 - `ar6.cfg` — ld65 linker configuration
 - `Makefile` — Build and verify targets
 
