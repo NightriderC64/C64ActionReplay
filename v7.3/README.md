@@ -11,6 +11,7 @@ Ekran tytułowy: „ACTION REPLAY V7.3 PROFESSIONAL, DISTRIBUTED BY ATRAX 1991�
 | `drive/*.s` | kod stacji 1541 zdeasemblowany pod adresami, pod którymi działa w stacji, z nazwami procedur DOS 1541 (901229-05) |
 | `drive/gen.py` | wycina bloki kodu stacji z ROM-u i generuje pliki `drive/*.info` |
 | `Makefile`, `verify.py` | `make verify` asembluje wszystko i porównuje z ROM-em |
+| `DIFF-V6-FASTLOAD.md`, `tools/diff_v6_code.py` | fastload i fast save względem V6.0 PAL instrukcja po instrukcji, sumy CRC dla SD2IEC |
 | `DIFF-V6.md`, `tools/diff_v6.py` | różnice względem V6.0 PAL moduł po module |
 
 Sam obraz ROM-u (`ARv7.3.bin`) i wycięte bloki `drive/*.bin` nie są w repo (`.gitignore` pomija `*.bin`).
