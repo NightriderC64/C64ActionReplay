@@ -121,3 +121,60 @@ Koniec przez `sc30` (`01, FILES SCRATCHED`).
   do C64 po 3 pary bitów. Na końcu (licznik = 0 albo błąd) stacja robi `JMP $EB4B` (reinit DOS).
 * Wniosek dla SD2IEC: zawartość sektorów WARP nie mieści się w zwykłym D64 (to nie są standardowe bloki GCR),
   potrzebny byłby G64 albo własna reprezentacja.
+
+## Źródła strukturalne (`src/`)
+
+Docelowo cały ROM ma być rozpisany na moduły z nazwanymi funkcjami. Źródła w `src/` są generowane z plików adnotacji
+`spec/bankN.py` (moduły, etykiety, opisy, zakresy danych, kod kopiowany do RAM) przez `tools/gen_src.py`, który
+śledzi kod od punktów wejścia (też przez trampolinę `bank_call` i procedury z tekstem po JSR). Edytuje się spec,
+nie wygenerowane pliki. `make src` regeneruje, `make verify` sprawdza zgodność 1:1.
+
+Stan: **bank 2 (dysk) gotowy** (`src/bank2.s` + 27 modułów w `src/bank2/`). Banki 0, 1, 3 są na razie surowym
+wyjściem da65 (`bank0.s`, `bank1.s`, `bank3.s`).
+
+### Bank 2: moduły
+
+| Moduł | ROM | Zawartość |
+|-------|-----|-----------|
+| `header` | `$8000-$80ED` | nagłówek CBM80, NMI w czasie transferu, wypisywanie adresu końca, `bank_call`, `listen_cmd` |
+| `jumptab` | `$80EE-$8123` | tablica skoków banku 2 (LOAD, SAVE, VERIFY, wedge, katalog, status, SAVE LOADER) |
+| `std_rx` | `$8124-$8238` | odbiór dla loadera łańcuchowego (kod w `$0100`), `rx_byte`, `bus_init` |
+| `turbo_tx` | `$8239-$829B` | nadawanie bajtu/strony protokołem 2-bitowym |
+| `dos_status` | `$829C-$82FF` | kanał błędów, DEVICE NOT PRESENT |
+| `warp_rx` | `$8300-$8407` | odbiór sektorów WARP |
+| `track_rx` | `$8408-$864C` | loader ścieżkowy po stronie C64: odbiór ścieżek, składanie łańcucha sektorów |
+| `load_entry` | `$864D-$8697` | wejście LOAD/VERIFY |
+| `enter_leave` | `$8698-$8786` | zapis/odtworzenie stanu maszyny (`dsk_enter`, `dsk_leave`) |
+| `load_main` | `$8787-$8859` | główna procedura LOAD: wyszukiwanie w katalogu, wybór loadera |
+| `dirmatch` | `$885A-$88C3` | porównywanie nazw z wpisami katalogu (w `$013F`) |
+| `upload` | `$88C4-$89D0` | M-W/M-E/M-R i wysyłanie kodu do stacji |
+| `detect` | `$89D1-$8A2E` | wykrywanie stacji (`$1F`: `$80` 1581, `$40` 1571, `$20` 1541) |
+| `drv_boot` | `$8A2F-$8A71` | bootstrap 1541 (kod stacji) |
+| `filename` | `$8A72-$8B32` | przygotowanie nazwy pliku |
+| `wedge` | `$8B33-$8C44` | polecenia `@` |
+| `save` | `$8C45-$8E40` | SAVE po stronie C64 |
+| `drv_save` | `$8E41-$8F3D` | SAVE turbo (kod stacji) |
+| `warp_save` | `$8F3E-$9114` | SAVE WARP po stronie C64 (kodowanie 6-bitowe) |
+| `drv_wsave` | `$9115-$931E` | WARP save + `@S` (kod stacji) |
+| `save_loader` | `$931F-$93C1` | SAVE LOADER (menu dysku F7) i kod sektora startowego T18 S6 |
+| `drv_pages` | `$93C2-$9989` | kod stacji: strona `$0300`, loader ścieżkowy, loader WARP/łańcuchowy |
+| `drv_1581` | `$998A-$9D5C` | kod stacji 1581 i szybki format `@N` (1541, exec `$0438`) |
+| `loader_prg` | `$9D5D-$9E23` | program LOADER zapisywany na dysk (`$0801`) |
+| `dir_list` | `$9E24-$9E95` | wyświetlanie katalogu (`@$`) |
+| `tables` | `$9E96-$9F7F` | deskryptory wysyłania kodu stacji |
+| `io2` | `$9F80-$9FFF` | procedury widoczne jako `$DF80-$DFFF`, przełączanie banków |
+
+### Polecenia `@` (wedge)
+
+| Polecenie | Obsługa | Co robi |
+|-----------|---------|---------|
+| `@` | `print_status` | czyta i wypisuje kanał błędów |
+| `@$` | `dir_list` | wyświetla katalog bez ładowania |
+| `@S:nazwa` | `at_scratch` | 1541: własny kod stacji (szybkie kasowanie plików WARP), inne stacje: zwykłe `S:` |
+| `@N:nazwa,id` | `at_new` | pyta „ARE YOU SURE?”, na 1541 szybki format (kod stacji z `$9BC4`, exec `$0438`), inaczej `N:` |
+| `@=n` | `at_devnum` | zmienia numer urządzenia (M-W `$0077`: n+`$20`, n+`$40`) i ustawia `$BA` |
+| `@R...` | `at_rename` | zamienia `*` na `$A0`, wysyła jako zwykłe polecenie |
+| `@H:nazwa,id` | `at_header` | zmiana nazwy dysku bez formatowania, obsługa w banku 3 (`$897A`, BAM T18 offset `$90`, 1581: T40 offset `$04`) |
+| inne | `dos_cmd` | tekst idzie bez zmian do kanału 15 |
+
+Nazwa zaczynająca się od `@:` przy SAVE: najpierw `S:` przez kanał 15, potem zapis.
