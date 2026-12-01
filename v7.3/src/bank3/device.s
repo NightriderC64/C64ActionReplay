@@ -50,7 +50,7 @@ show_device:
 ; bank 1
 exit_fastload:
         jsr     bank_call+1             ; 87FF
-        .word   $8009                   ; 8802 -> bank 1
+        .word   $8009                   ; 8802 -> bank 1: jt_cold
 ; ---- code copied to $00A5 before use (7 bytes) ----
 rom_8804:
         .org    $00A5

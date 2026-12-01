@@ -166,7 +166,7 @@ def fmt_operand(mode, v, pc, ctx):
             s = 'a:' + s
     elif v < 0x100:
         s = 'a:' + s
-    return {'abs': s, 'abx': s + ',x', 'aby': s + ',y', 'ind': '(%s)' % s}[mode]
+    return {'abs': s, 'abx': s + ',x', 'aby': s + ',y', 'ind': '(%s)' % s.replace('a:', '')}[mode]
 
 XREF = []
 

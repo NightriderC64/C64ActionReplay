@@ -7,9 +7,7 @@ Ekran tytułowy: „ACTION REPLAY V7.3 PROFESSIONAL, DISTRIBUTED BY ATRAX 1991�
 
 | Plik | Opis |
 |------|------|
-| `bank0.s`, `bank1.s` | da65 całych banków (składnia ca65), asemblują się 1:1 do ROM-u |
-| `src/`, `spec/`, `tools/` | źródła strukturalne banków 2 i 3 (moduły, nazwane funkcje), opis niżej |
-| `ar7.info`, `ar7_bank2.info` | pliki info dla da65; bank 2 ma etykiety i oznaczone bloki kodu stacji jako dane |
+| `src/`, `spec/`, `tools/` | źródła wszystkich czterech banków podzielone na moduły z nazwanymi funkcjami (opis niżej), asemblują się 1:1 do ROM-u |
 | `drive/*.s` | kod stacji 1541 zdeasemblowany pod adresami, pod którymi działa w stacji, z nazwami procedur DOS 1541 (901229-05) |
 | `drive/gen.py` | wycina bloki kodu stacji z ROM-u i generuje pliki `drive/*.info` |
 | `Makefile`, `verify.py` | `make verify` asembluje wszystko i porównuje z ROM-em |
@@ -17,8 +15,8 @@ Ekran tytułowy: „ACTION REPLAY V7.3 PROFESSIONAL, DISTRIBUTED BY ATRAX 1991�
 Sam obraz ROM-u (`ARv7.3.bin`) i wycięte bloki `drive/*.bin` nie są w repo (`.gitignore` pomija `*.bin`).
 Do `make verify` trzeba położyć `ARv7.3.bin` w tym katalogu i uruchomić `python3 drive/gen.py ARv7.3.bin`.
 
-Regeneracja źródeł: `python3 drive/gen.py ARv7.3.bin`, potem `da65 -i drive/X.info -o drive/X.s drive/X.bin`
-oraz `da65 -i ar7_bank2.info -o bank2.s bank2.bin` (`bank2.bin` = bajty `$4000-$5FFF` z ROM-u).
+Regeneracja źródeł: banki `make src` (z plików `spec/bankN.py`); kod stacji `python3 drive/gen.py ARv7.3.bin`,
+potem `da65 -i drive/X.info -o drive/X.s drive/X.bin`.
 
 ## Mapa kodu stacji (bank 2)
 
@@ -130,10 +128,45 @@ Docelowo cały ROM ma być rozpisany na moduły z nazwanymi funkcjami. Źródła
 śledzi kod od punktów wejścia (też przez trampolinę `bank_call` i procedury z tekstem po JSR). Edytuje się spec,
 nie wygenerowane pliki. `make src` regeneruje, `make verify` sprawdza zgodność 1:1.
 
-Stan: **bank 2 (dysk) i bank 3 (menu, narzędzia dyskowe i taśmowe) gotowe** (`src/bank2.s` + 27 modułów,
-`src/bank3.s` + 24 moduły). Banki 0 i 1 są na razie surowym wyjściem da65 (`bank0.s`, `bank1.s`).
+Stan: **wszystkie cztery banki są w `src/`** (bank 0: 23 moduły, bank 1: 18, bank 2: 27, bank 3: 24).
+Najdokładniej opisane są części dyskowe (bank 2 w całości, menu dyskowe, kopiowanie i `@H` w banku 3, polecenia
+BASIC-a i dyskowe polecenia monitora w banku 1). W banku 0 (zamrażanie i menu zamrożenia) i w częściach taśmowych
+nazwane są główne funkcje i moduły; dużo kodu banku 0 jest kopiowane do RAM-u albo modyfikowane w locie i nie ma
+jeszcze bloków RELOC.
 
 Wywołania między bankami (`JSR bank_call+n` / `.word adres`) mają w komentarzu bank docelowy i nazwę z jego specu.
+
+### Bank 0: moduły (zamrażanie i menu zamrożenia)
+
+| Moduł | ROM | Zawartość |
+|-------|-----|-----------|
+| `cart_header`, `jumptab` | `$8000-$805F` | nagłówek CBM80, tablica skoków banku 0 |
+| `startup` | `$8060-$8186` | reset, menu startowe: F1 CONFIGURE MEMORY, F3 NORMAL RESET, F5 UTILITIES, F7 INSTALL FASTLOAD |
+| `ram_code` | `$8187-$8383` | konfiguracja pamięci, kod uruchamiany z RAM-u |
+| `restart` | `$8384-$848C` | F1 BACKUP / F3 RESTART, odtworzenie zamrożonego programu |
+| `menu` | `$848D-$87EB` | ekran menu zamrożenia, teksty, klawisze `menu_keys` i obsługa `menu_handlers` (wejście przez RTI) |
+| `helpers` | `$87EC-$88F5` | klawiatura, zamiana ekranu, usługi banku 0 |
+| `ram_ops` | `$88F6-$8C36` | kopiowanie/pakowanie pamięci (jeszcze nie przeanalizowane) |
+| `freeze` | `$8C37-$8E9F` | zapis stanu przy zamrożeniu: strona zerowa, stos, CPU, CIA, VIC |
+| `bank_call` | `$8EA0-$8EFF` | trampolina wywołań między bankami |
+| `backup_stub` | `$8F00-$8FF0` | `10 SYS2061` i kod startowy zapisywany z kopią (`$0801`) |
+| `linker_killer`, `params`, `picsave`, `prtdump`, `pokes`, `sprites`, `modtext` | `$8FF1-$9CAB` | L, K, P, S, H, E, V, T z menu zamrożenia |
+| `fileio`, `device` | `$99B1-$9BC1`, `$9CAC-$9DE7` | FILENAME PLEASE, wybór urządzenia (taśma wolna/turbo, dysk 8/9), BAD KERNAL |
+| `screen`, `io2` | `$9DE8-$9FFF` | zapis/odtwarzanie ekranu, „ACTREP40”, kod w I/O-2 |
+
+### Bank 1: moduły (fastload, polecenia BASIC-a, monitor)
+
+| Moduł | ROM | Zawartość |
+|-------|-----|-----------|
+| `cart_header`, `jumptab`, `stubs` | `$8000-$80E8` | nagłówek, tablica skoków (m.in. `jt_block_read`/`jt_block_write` dla `@H`) |
+| `init` | `$80E9-$81E6` | zimny start z fastloadem („FASTLOAD 20 X”), NMI |
+| `basic_cmds`, `basic_tab`, `basic_cmds2` | `$81E7-$87F4` | polecenia: `/` `%` `^` `\` `@` `&` `$`, OLD, DELETE, LINESAVE, MERGE, AUTO, MONITOR, APPEND, COPY, BOOT, ZAP, BACKUP, PLIST, SLIST, ON, OFF |
+| `fkeys`, `iec` | `$87F5-$89EB` | klawisze funkcyjne, wczytywanie linii, TALK/LISTEN, kanał błędów |
+| `tape`, `bank_call` | `$89EC-$8CAF` | turbo taśma, trampolina |
+| `monitor` | `$8CB0-$9546` | monitor: pętla poleceń i polecenia X M R L F C H T G D : ; P S V N I , B |
+| `mon_asm` | `$9547-$9908` | disasembler i asembler |
+| `mon_drive` | `$9909-$9B62` | dostęp do pamięci stacji (M-R/M-W), odczyt/zapis bloków (B-P, U1/U2) |
+| `mon_cmds`, `misc`, `io2` | `$9B63-$9FFF` | tablica poleceń monitora, domyślne teksty klawiszy F, kod w I/O-2 |
 
 ### Bank 2: moduły
 

@@ -12,23 +12,19 @@ DRIVE  = boot0150 page0300 load0400 save0400 warpload0400 warpsave0400 scratch03
 
 all: $(addsuffix .bin,$(BANKS)) drive ## Assemble all banks and drive code
 
-%.o: %.s
+# all four banks come from the structured sources in src/ (generated from spec/bankN.py)
+bank%.o: src/bank%.s src/symbols.inc $(wildcard src/bank*/*.s)
+	$(CA65) --cpu 6502 -I src -o $@ $<
+
+drive/%.o: drive/%.s
 	$(CA65) --cpu 6502 -o $@ $<
 
 bank%.bin: bank%.o $(CFG)
 	$(LD65) -C $(CFG) -o $@ $<
 
-# banks 2 and 3 come from the structured sources in src/ (generated from spec/bankN.py)
-bank2.o: src/bank2.s $(wildcard src/bank2/*.s) src/symbols.inc
-	$(CA65) --cpu 6502 -I src -o $@ $<
-
-bank3.o: src/bank3.s $(wildcard src/bank3/*.s) src/symbols.inc
-	$(CA65) --cpu 6502 -I src -o $@ $<
-
 src: ## Regenerate src/ from the annotation specs (needs ARv7.3.bin)
 	python3 tools/symbols.py src/symbols.inc
-	python3 tools/gen_src.py $(ROM) spec/bank2.py src
-	python3 tools/gen_src.py $(ROM) spec/bank3.py src
+	for b in 0 1 2 3; do python3 tools/gen_src.py $(ROM) spec/bank$$b.py src || exit 1; done
 
 drive: $(addprefix drive/,$(addsuffix .out,$(DRIVE)))
 
