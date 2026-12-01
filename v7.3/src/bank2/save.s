@@ -38,8 +38,8 @@ save_retry:
 
 ; no fastload drive / start below $0300: kernal SAVE
 save_kernal:
-        jsr     $807C                   ; 8C74
-        .word   k_save                  ; 8C77
+        jsr     bank_call+5             ; 8C74
+        .word   k_save                  ; 8C77 -> kernal (cartridge off): k_save
         rts                             ; 8C79
 l8C7A:
         and     #$20                    ; 8C7A
@@ -151,7 +151,7 @@ save_go:
         jsr     scr_cfg                 ; 8D4B
         bne     l8D58                   ; 8D4E
         jsr     bank_call               ; 8D50
-        .word   $801B                   ; 8D53
+        .word   $801B                   ; 8D53 -> bank 0
         jsr     scr_blank               ; 8D55
 l8D58:
         jsr     save_upload             ; 8D58

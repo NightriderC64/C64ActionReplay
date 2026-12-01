@@ -24,7 +24,7 @@ save_loader:
         bcs     l9350                   ; 9345
         jsr     k_closeser              ; 9347
         jsr     bank_call+3             ; 934A
-        .word   $8039                   ; 934D
+        .word   $8039                   ; 934D -> bank 3: jt_dc_9BF7
         clc                             ; 934F
 l9350:
         rts                             ; 9350

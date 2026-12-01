@@ -45,7 +45,7 @@ save_exit:
         bne     l8F84                   ; 8F7A
         jsr     scr_blank               ; 8F7C
         jsr     bank_call               ; 8F7F
-        .word   $801E                   ; 8F82
+        .word   $801E                   ; 8F82 -> bank 0
 l8F84:
         jmp     dsk_leave               ; 8F84
 
@@ -63,7 +63,7 @@ scr_blank:
         ldy     #$84                    ; 8F93
         ldx     #$06                    ; 8F95
         jsr     bank_call               ; 8F97
-        .word   $8012                   ; 8F9A
+        .word   $8012                   ; 8F9A -> bank 0
         rts                             ; 8F9C
 
 ; memory address of the next sector in disk order (interleave 2)

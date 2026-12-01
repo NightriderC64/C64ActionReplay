@@ -64,11 +64,21 @@ def trace(bank, entries, extra_inline=None):
                     if idx == bank and 0x8000 <= tgt < 0xA000:
                         labels.setdefault(tgt, 'xentry'); todo.append(tgt)
                     nxt += 2
-                elif m == 'JSR' and 0x8000 <= t < 0xA000 and is_inline_str(bank, t):
+                elif m == 'JSR' and 0x8000 <= t < 0xA000 and t not in extra_inline and is_inline_str(bank, t):
                     labels.setdefault(t, 'sub_inline')
                     todo.append(t)
                     e = nxt
                     while rd(bank, e) not in (0, None): e += 1
+                    data[nxt] = (e - nxt + 1, 'text')
+                    nxt = e + 1
+                elif m == 'JSR' and t in extra_inline and extra_inline[t] < 0:
+                    labels.setdefault(t, 'sub_inline')
+                    todo.append(t)
+                    e = nxt
+                    if extra_inline[t] == -2:   # ends with a byte that has bit 7 set (or 0)
+                        while rd(bank, e) not in (None,) and rd(bank, e) != 0 and rd(bank, e) < 0x80: e += 1
+                    else:
+                        while rd(bank, e) not in (0, None): e += 1
                     data[nxt] = (e - nxt + 1, 'text')
                     nxt = e + 1
                 elif m == 'JSR' and t in extra_inline:

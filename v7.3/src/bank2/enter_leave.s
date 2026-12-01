@@ -12,7 +12,7 @@ dsk_enter:
         ldy     #$95                    ; 869B
         ldx     #$02                    ; 869D
         jsr     bank_call               ; 869F
-        .word   $8015                   ; 86A2
+        .word   $8015                   ; 86A2 -> bank 0
         jsr     wait_raster_fc          ; 86A4
 l86A7:
         lda     a:$0002,y               ; 86A7

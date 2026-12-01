@@ -42,11 +42,12 @@ for a, (n, c) in LABELS.items():
             and not any(s <= a <= r[0] for s, r in RELOC.items()) and not n.startswith('d_'):
         entries.append(a)
 code, tdata, tlabels, xcalls = T.trace(B, entries, INLINE)
+XIDX = {pc + 3: T.IDX2BANK.get(idx, idx) for pc, idx, tgt in xcalls}
 
 # relocated code: trace in run-address space
 reloc_code = {}
 reloc_names = {}
-for s, (e, run, pfx) in RELOC.items():
+for s, (e, run, pfx, *ctxb) in RELOC.items():
     blob = bank[s - 0x8000:e - 0x8000 + 1]
     rc = T.trace_blob(blob, run, [run] + [a for a in LABELS if run <= a < run + len(blob)
                                          and LABELS[a][0].startswith(pfx)])
@@ -106,14 +107,26 @@ for a, k in tlabels.items():
 find_imm_pairs()
 
 def in_reloc(a):
-    for s, (e, run, pfx) in RELOC.items():
+    for s, (e, run, pfx, *cb) in RELOC.items():
         if s <= a <= e:
             return s
     return None
 
+OTHER = {}
+for ob in range(4):
+    sp = os.path.join(os.path.dirname(sys.argv[2]), 'bank%d.py' % ob)
+    if ob != B and os.path.exists(sp):
+        OTHER[ob] = runpy.run_path(sp).get('LABELS', {})
+
 def symfor(v, ctx_reloc=None, size=2):
     if ctx_reloc is not None and v in reloc_names[ctx_reloc]:
         return reloc_names[ctx_reloc][v]
+    if ctx_reloc is not None and len(RELOC[ctx_reloc]) > 3 and RELOC[ctx_reloc][3] != B \
+            and 0x8000 <= v < 0xA000:
+        ob = RELOC[ctx_reloc][3]
+        nm = OTHER.get(ob, {}).get(v, (None,))[0]
+        XREF.append('bank %d: %s' % (ob, nm) if nm else 'bank %d' % ob)
+        return None
     if v in names and (0x8000 <= v < 0xA000 or (ctx_reloc is not None and names[v].startswith(RELOC[ctx_reloc][2]))):
         return names[v]
     if v in names and not (0x8000 <= v < 0xA000):
@@ -124,7 +137,7 @@ def symfor(v, ctx_reloc=None, size=2):
         return SYMS[v]
     if 0x8000 <= v < 0xA000:
         # inside a known item? use label+offset
-        for d in range(1, 4):
+        for d in range(1, 6):
             if v - d in names and v - d in kind:
                 return '%s+%d' % (names[v - d], d)
         return None
@@ -155,7 +168,10 @@ def fmt_operand(mode, v, pc, ctx):
         s = 'a:' + s
     return {'abs': s, 'abx': s + ',x', 'aby': s + ',y', 'ind': '(%s)' % s}[mode]
 
+XREF = []
+
 def asm_line(pc, ctx, getb):
+    XREF.clear()
     op = getb(pc)
     m, mode = OPS[op]
     n = LEN[mode]
@@ -165,7 +181,7 @@ def asm_line(pc, ctx, getb):
     if mode == 'ind' and (v & 0xFF) == 0xFF:
         return n, '.byte   $6C,$%02X,$%02X' % (v & 0xFF, v >> 8), 'jmp ($%04X) - ca65 refuses page-crossing indirect' % v
     o = fmt_operand(mode, v, pc, ctx)
-    return n, ('%-7s %s' % (m.lower(), o)).rstrip(), None
+    return n, ('%-7s %s' % (m.lower(), o)).rstrip(), (XREF[0] if XREF else None)
 
 def is_text(b):
     return 0x20 <= b <= 0x5F
@@ -177,6 +193,15 @@ def data_lines(start, n, how=None):
     bs = [rd(x) for x in range(start, end)]
     if how == 'zero' and all(x == 0 for x in bs):
         return [(start, '.res    %d, $00' % n)]
+    if how == 'rtswords':
+        # RTS dispatch table: each entry is target-1
+        i = 0
+        while i + 1 < n:
+            w = bs[i] | bs[i + 1] << 8
+            s = symfor((w + 1) & 0xFFFF)
+            out.append((start + i, '.word   %s' % ((s + '-1') if s else '$%04X' % w)))
+            i += 2
+        return out
     if how == 'words':
         i = 0
         while i + 1 < n:
@@ -221,7 +246,7 @@ def emit_range(s, e, out):
     while a <= e:
         r = in_reloc(a)
         if r == a:
-            re_, run, pfx = RELOC[a]
+            re_, run, pfx, *cb = RELOC[a]
             blob = bank[a - 0x8000:re_ - 0x8000 + 1]
             rcode = reloc_code[a]
             label_lines(a, out)
@@ -281,7 +306,17 @@ def emit_range(s, e, out):
                 how = d[1] if len(d) > 1 else None
             if k[0] == 'xcall':
                 how = 'words'
-            for x, txt in data_lines(a, n, how):
+            lines = data_lines(a, n, how)
+            if k[0] == 'xcall' and XIDX.get(a, B) != B:
+                ob = XIDX[a]
+                w = rd(a) | rd(a + 1) << 8
+                nm = OTHER.get(ob, {}).get(w, (None,))[0] if ob is not None else None
+                where = ('bank %d' % ob) if ob is not None else 'kernal (cartridge off)'
+                if ob is None and w in SYMS:
+                    nm = SYMS[w]
+                lines = [(a, '.word   %s' % (SYMS[w] if ob is None and w in SYMS else '$%04X' % w))]
+                NOTES.setdefault(a, '-> %s%s' % (where, (': ' + nm) if nm else ''))
+            for x, txt in lines:
                 if x != a and x in names:
                     label_lines(x, out)
                 cm = NOTES.get(x)

@@ -7,7 +7,8 @@ Ekran tytułowy: „ACTION REPLAY V7.3 PROFESSIONAL, DISTRIBUTED BY ATRAX 1991�
 
 | Plik | Opis |
 |------|------|
-| `bank0.s` .. `bank3.s` | da65 całych banków (składnia ca65), asemblują się 1:1 do ROM-u |
+| `bank0.s`, `bank1.s` | da65 całych banków (składnia ca65), asemblują się 1:1 do ROM-u |
+| `src/`, `spec/`, `tools/` | źródła strukturalne banków 2 i 3 (moduły, nazwane funkcje), opis niżej |
 | `ar7.info`, `ar7_bank2.info` | pliki info dla da65; bank 2 ma etykiety i oznaczone bloki kodu stacji jako dane |
 | `drive/*.s` | kod stacji 1541 zdeasemblowany pod adresami, pod którymi działa w stacji, z nazwami procedur DOS 1541 (901229-05) |
 | `drive/gen.py` | wycina bloki kodu stacji z ROM-u i generuje pliki `drive/*.info` |
@@ -129,8 +130,10 @@ Docelowo cały ROM ma być rozpisany na moduły z nazwanymi funkcjami. Źródła
 śledzi kod od punktów wejścia (też przez trampolinę `bank_call` i procedury z tekstem po JSR). Edytuje się spec,
 nie wygenerowane pliki. `make src` regeneruje, `make verify` sprawdza zgodność 1:1.
 
-Stan: **bank 2 (dysk) gotowy** (`src/bank2.s` + 27 modułów w `src/bank2/`). Banki 0, 1, 3 są na razie surowym
-wyjściem da65 (`bank0.s`, `bank1.s`, `bank3.s`).
+Stan: **bank 2 (dysk) i bank 3 (menu, narzędzia dyskowe i taśmowe) gotowe** (`src/bank2.s` + 27 modułów,
+`src/bank3.s` + 24 moduły). Banki 0 i 1 są na razie surowym wyjściem da65 (`bank0.s`, `bank1.s`).
+
+Wywołania między bankami (`JSR bank_call+n` / `.word adres`) mają w komentarzu bank docelowy i nazwę z jego specu.
 
 ### Bank 2: moduły
 
@@ -163,6 +166,33 @@ wyjściem da65 (`bank0.s`, `bank1.s`, `bank3.s`).
 | `dir_list` | `$9E24-$9E95` | wyświetlanie katalogu (`@$`) |
 | `tables` | `$9E96-$9F7F` | deskryptory wysyłania kodu stacji |
 | `io2` | `$9F80-$9FFF` | procedury widoczne jako `$DF80-$DFFF`, przełączanie banków |
+
+### Bank 3: moduły
+
+| Moduł | ROM | Zawartość |
+|-------|-----|-----------|
+| `cart_header`, `jumptab` | `$8000-$803B` | nagłówek CBM80, tablica skoków banku 3 |
+| `stubs` | `$803C-$8066` | NMI (RUN/STOP+RESTORE wraca do menu zamrożenia w banku 1), wywołania SAVE z banku 2 |
+| `format` | `$8067-$80E6` | F5 FORMAT: DISK NAME, ID NUMBER, `N:` przez wedge banku 2; wysyłanie polecenia i status |
+| `ram_init` | `$80E7-$8119` | wektory kernala i zerowanie RAM systemowego |
+| `print` | `$811A-$8152` | `print_inline`/`print_at`: tekst po JSR, koniec na bajcie z bitem 7 albo 0 |
+| `menus` | `$8153-$826D` | wejście do menu, nagłówek „ACTION REPLAY V7.3”, BACKUP MENU, UTILITIES MENU, F3 katalog |
+| `slideshow` | `$826E-$8336` | TAPE SLIDESHOW |
+| `nova` | `$8337-$8503` | NOVA TRANSFER TO DISK: pliki z taśmy (Nova turbo albo kernal) zapisywane na dysk |
+| `menu_engine` | `$8504-$86E2` | rysowanie menu (F1-F7 + pozycje A, B, C...), teksty pozycji, tablica obsługi (RTS) |
+| `std_save` | `$86E3-$8737` | wejście DISK FILECOPY, zwykły zapis IEC z mapowanym kartridżem |
+| `backup` | `$8738-$87BD` | DISK SAVE TURBO / WARP, TAPE SAVE TURBO / SUPERTURBO, F7 SAVE LOADER, wpisywanie nazwy, F2 DOS COMMAND |
+| `device` | `$87BE-$880A` | sprawdzenie kernala („BAD KERNAL”), F1 urządzenie 8/9, wyjście do fastloadu |
+| `blocks` | `$880B-$8855` | „BLOCKS”: ile bloków zajmie kopia jako plik turbo i jako WARP |
+| `bank_call` | `$8856-$88A9` | trampolina wywołań między bankami |
+| `disk_std` | `$88AA-$8979` | DISK SAVE - STANDARD (kernal SAVE, kod w `$0347`) |
+| `at_header` | `$897A-$89F8` | `@H`: zmiana nazwy i ID w BAM (odczyt/zapis bloku przez bank 1) |
+| `tape_turbo` | `$89F9-$8D6C` | turbo/superturbo na taśmę: zapis, odczyt, nagłówek „RB”, kod startowy w buforze taśmy (`$0351`) |
+| `printer` | `$8D6D-$93BB` | zrzut ekranu na drukarkę (tekst i bitmapa) |
+| `filecopy` | `$93BC-$9732` | DISK FILECOPY: wybór plików Y/N, odczyt fastloaderem banku 2, zapis turbo/WARP na jeden lub kilka dysków |
+| `copy_ui` | `$9733-$9936` | ekran opcji kopiowania (urządzenia, MULTI OUTPUT, WARP SAVE, IGNORE ERRORS, BAM COPY), komunikaty „INSERT ... DISK” |
+| `diskcopy` | `$9937-$9CB5` | WHOLE DISK COPY (tylko 1541): pętla kopiowania w RAM `$0800` z mapowanym bankiem 2 |
+| `free`, `io2` | `$9CB6-$9FFF` | wolne miejsce, procedury widoczne jako `$DFC3-$DFFF` |
 
 ### Polecenia `@` (wedge)
 

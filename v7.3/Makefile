@@ -18,13 +18,17 @@ all: $(addsuffix .bin,$(BANKS)) drive ## Assemble all banks and drive code
 bank%.bin: bank%.o $(CFG)
 	$(LD65) -C $(CFG) -o $@ $<
 
-# bank 2 comes from the structured sources in src/ (generated from spec/bank2.py)
+# banks 2 and 3 come from the structured sources in src/ (generated from spec/bankN.py)
 bank2.o: src/bank2.s $(wildcard src/bank2/*.s) src/symbols.inc
+	$(CA65) --cpu 6502 -I src -o $@ $<
+
+bank3.o: src/bank3.s $(wildcard src/bank3/*.s) src/symbols.inc
 	$(CA65) --cpu 6502 -I src -o $@ $<
 
 src: ## Regenerate src/ from the annotation specs (needs ARv7.3.bin)
 	python3 tools/symbols.py src/symbols.inc
 	python3 tools/gen_src.py $(ROM) spec/bank2.py src
+	python3 tools/gen_src.py $(ROM) spec/bank3.py src
 
 drive: $(addprefix drive/,$(addsuffix .out,$(DRIVE)))
 
