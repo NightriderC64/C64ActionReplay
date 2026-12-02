@@ -77,3 +77,10 @@ The `.crt` files use the standard VICE/CCS64 cartridge image format:
 - **Cartridge:** Action Replay Professional V5.0 / V6.0
 - **Manufacturer:** Datel Electronics Ltd, 1988-1989
 - **Regions:** PAL, NTSC
+
+## Deasemblacja V7.3 i notatki
+
+* [`NOTES.md`](NOTES.md): punkt startowy: układ ROM-u, protokół stacji, sumy CRC kodu stacji dla SD2IEC, wolne miejsce w ROM-ie.
+* [`v7.3/`](v7.3/README.md): pełna deasemblacja Action Replay V7.3 (źródła strukturalne, kod stacji 1541) i porównania z V6.0, „V7.0”, „V7.5” i Retro Replay 3.8.
+
+Obrazów ROM nie ma w repozytorium i nie należy ich dodawać.
