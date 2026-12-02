@@ -1,0 +1,46 @@
+# Action Replay V7.3 (PAL) - ARCHIVE: the original ca65 build of the generated sources.
+# The sources are now asm/ (Kick Assembler), see Makefile.  This file only rebuilds
+# src/ from spec/ (make -f Makefile.ca65 src, needs ARv7.3.bin) for comparison.
+# Requires cc65 (ca65, ld65; da65 only for regenerating the sources).
+CA65 = ca65
+LD65 = ld65
+CFG  = ar7.cfg
+ROM  = ARv7.3.bin
+
+BANKS  = bank0 bank1 bank2 bank3
+DRIVE  = boot0150 page0300 load0400 save0400 warpload0400 warpsave0400 scratch0300
+
+.PHONY: all verify drive clean help src
+
+all: $(addsuffix .bin,$(BANKS)) drive ## Assemble all banks and drive code
+
+# all four banks come from the structured sources in src/ (generated from spec/bankN.py)
+bank%.o: src/bank%.s src/symbols.inc $(wildcard src/bank*/*.s)
+	$(CA65) --cpu 6502 -I src -o $@ $<
+
+drive/%.o: drive/%.s
+	$(CA65) --cpu 6502 -o $@ $<
+
+bank%.bin: bank%.o $(CFG)
+	$(LD65) -C $(CFG) -o $@ $<
+
+src: ## Regenerate src/ from the annotation specs (needs ARv7.3.bin)
+	python3 tools/symbols.py src/symbols.inc
+	for b in 0 1 2 3; do python3 tools/gen_src.py $(ROM) spec/bank$$b.py src || exit 1; done
+
+drive: $(addprefix drive/,$(addsuffix .out,$(DRIVE)))
+
+drive/%.out: drive/%.o drive/%.info
+	$(LD65) -t none -S 0x$$(grep -o 'STARTADDR \$$[0-9A-F]*' drive/$*.info | cut -c12-) -o $@ $<
+
+drive/%.bin: $(ROM) drive/gen.py
+	python3 drive/gen.py $(ROM)
+
+verify: all $(addprefix drive/,$(addsuffix .bin,$(DRIVE))) ## Verify banks against ARv7.3.bin and drive code against the extracted blobs
+	@python3 verify.py $(ROM) $(DRIVE)
+
+clean: ## Remove build artifacts
+	rm -f *.o $(addsuffix .bin,$(BANKS)) drive/*.o drive/*.out
+
+help: ## Show this help
+	@grep -E '^[a-zA-Z_-]+:.*##' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'

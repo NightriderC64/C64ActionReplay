@@ -7,18 +7,63 @@ Ekran tytułowy: „ACTION REPLAY V7.3 PROFESSIONAL, DISTRIBUTED BY ATRAX 1991�
 
 | Plik | Opis |
 |------|------|
-| `src/`, `spec/`, `tools/` | źródła wszystkich czterech banków podzielone na moduły z nazwanymi funkcjami (opis niżej), asemblują się 1:1 do ROM-u |
+| `asm/` | **źródła** (Kick Assembler): `ar73.asm` buduje cały ROM, `bankN.asm` i `bankN/*.asm` to moduły z nazwanymi funkcjami (opis niżej); budują się 1:1 do ROM-u |
+| `Makefile` | `make` buduje `build/ar73.bin` i `build/bank0..3.bin`, `make verify ROM=...` porównuje z oryginałem, `make drivecheck` pilnuje kodu stacji |
+| `drive_code.lock`, `tools/drive_check.py` | sumy CRC kodu stacji wysyłanego przez ROM (sd2iec), opis niżej |
+| `spec/`, `Makefile.ca65`, `verify.py`, `tools/gen_src.py` | **archiwum**: specyfikacje adnotacji i generator, z których powstały źródła (ca65), przekonwertowane raz przez `tools/ca65_to_kick.py` |
 | `drive/*.s` | kod stacji 1541 zdeasemblowany pod adresami, pod którymi działa w stacji, z nazwami procedur DOS 1541 (901229-05) |
 | `drive/gen.py` | wycina bloki kodu stacji z ROM-u i generuje pliki `drive/*.info` |
-| `Makefile`, `verify.py` | `make verify` asembluje wszystko i porównuje z ROM-em |
 | `DIFF-V6-FASTLOAD.md`, `tools/diff_v6_code.py` | fastload i fast save względem V6.0 PAL instrukcja po instrukcji, sumy CRC dla SD2IEC |
 | `DIFF-V6.md`, `tools/diff_v6.py` | różnice względem V6.0 PAL moduł po module |
 
 Sam obraz ROM-u (`ARv7.3.bin`) i wycięte bloki `drive/*.bin` nie są w repo (`.gitignore` pomija `*.bin`).
-Do `make verify` trzeba położyć `ARv7.3.bin` w tym katalogu i uruchomić `python3 drive/gen.py ARv7.3.bin`.
 
-Regeneracja źródeł: banki `make src` (z plików `spec/bankN.py`); kod stacji `python3 drive/gen.py ARv7.3.bin`,
-potem `da65 -i drive/X.info -o drive/X.s drive/X.bin`.
+## Budowanie (Kick Assembler)
+
+Potrzebne: Java i `KickAss.jar` (Kick Assembler 5.x, sprawdzone na 5.25; nie jest w repo).
+
+```
+make KICKASS=/ścieżka/KickAss.jar                      # build/ar73.bin (32 KB) i build/bank0..3.bin
+make verify KICKASS=... ROM=/ścieżka/ARv7.3.bin         # porównanie 1:1 z oryginałem, bank po banku
+make drivecheck KICKASS=...                             # czy zmienił się kod stacji
+```
+
+Bez `make`: `java -jar KickAss.jar asm/ar73.asm -odir build`, potem
+`python3 tools/verify_rom.py build/ar73.bin ARv7.3.bin` i `python3 tools/drive_check.py build/ar73.bin`.
+W IDE (np. VS Code z rozszerzeniem Kick Assemblera) jako plik główny ustawia się `asm/ar73.asm`.
+
+Układ źródeł:
+
+* `asm/ar73.asm`: segmenty `Bank0..Bank3` (każdy `$8000-$9FFF`, wypełniany zerami do 8 KB) i plik `ar73.bin`
+  sklejony z nich przez `.segmentout`. Na nim później można oprzeć warianty pod inne kartridże.
+* Każdy plik banku zaczyna się od `.filenamespace bankN`, więc etykiety banków się nie gryzą (np. `bank_call` jest
+  w każdym banku). Symbole C64 z `asm/symbols.asm` są globalne.
+* Kod kopiowany do RAM-u przed uruchomieniem jest w blokach `.pseudopc $adres { ... }`; etykiety z wnętrza są
+  widoczne na zewnątrz i mają adresy w RAM-ie, a etykieta `rom_XXXX` przed blokiem to jego adres w ROM-ie.
+* Komentarz `// 88C4` na końcu linii to adres instrukcji w oryginalnym ROM-ie (po zmianach przestaje się zgadzać).
+* `lda.abs $0024,y` to wymuszony tryb absolutny tam, gdzie oryginał nie używa strony zerowej (ca65: `a:`).
+* Teksty są w `.text` z `.encoding "ascii"` (wielkie litery, ASCII = PETSCII).
+
+Uwaga: w kodzie zostało ok. 100 instrukcji ze stałym adresem w ROM-ie (`$8000-$9FFF`, np. `lda $9FF8,x`, tablice
+w I/O-2, samomodyfikujący się kod). Przesuwanie kodu wymaga najpierw zamiany ich na etykiety.
+
+## Kontrola kodu stacji (`make drivecheck`)
+
+`tools/drive_check.py` czyta tablice wysyłania kodu z banku 2 zbudowanego obrazu i liczy:
+
+* dla bloków M-W (bootstrapy 1541, `@S`, kod 1581) sumę CRC dokładnie tak, jak sd2iec (`fl_crc_table`),
+* dla strony `$0300` i etapów wysyłanych protokołem 2-bitowym (loader, SAVE, WARP, `@N`, kopiowanie) sumę CRC
+  pierwszych `len` bajtów (sd2iec ich nie sumuje, tylko emuluje, więc zmiana tam psuje zgodność tak samo).
+
+Wynik porównuje z `drive_code.lock`. Różnica kończy się błędem i listą zmienionych pozycji: trzeba wtedy
+zaktualizować fork sd2iec, a potem `python3 tools/drive_check.py build/ar73.bin --update` i zapisać nowy lock.
+Samo przesunięcie kodu stacji w ROM-ie (inny adres, te same bajty) nie jest zmianą. `len` w locku można ręcznie
+zmniejszyć do części, która naprawdę jest kodem stacji (etap jest wysyłany całymi stronami, a reszta strony to
+kod C64). Loader WARP (3 strony z `$96B5`, wysyłane przez loader ścieżkowy) jest sprawdzany tylko w pierwszej
+stronie (etap `Y=$1E`).
+
+Archiwum (ca65): `make -f Makefile.ca65 src` odtwarza stare źródła `src/` ze specyfikacji (potrzebny `ARv7.3.bin`),
+kod stacji: `python3 drive/gen.py ARv7.3.bin`, potem `da65 -i drive/X.info -o drive/X.s drive/X.bin`.
 
 ## Mapa kodu stacji (bank 2)
 
@@ -123,14 +168,14 @@ Koniec przez `sc30` (`01, FILES SCRATCHED`).
 * Wniosek dla SD2IEC: zawartość sektorów WARP nie mieści się w zwykłym D64 (to nie są standardowe bloki GCR),
   potrzebny byłby G64 albo własna reprezentacja.
 
-## Źródła strukturalne (`src/`)
+## Źródła strukturalne (`asm/`)
 
-Docelowo cały ROM ma być rozpisany na moduły z nazwanymi funkcjami. Źródła w `src/` są generowane z plików adnotacji
-`spec/bankN.py` (moduły, etykiety, opisy, zakresy danych, kod kopiowany do RAM) przez `tools/gen_src.py`, który
-śledzi kod od punktów wejścia (też przez trampolinę `bank_call` i procedury z tekstem po JSR). Edytuje się spec,
-nie wygenerowane pliki. `make src` regeneruje, `make verify` sprawdza zgodność 1:1.
+Źródła powstały z plików adnotacji `spec/bankN.py` (moduły, etykiety, opisy, zakresy danych, kod kopiowany do RAM)
+przez `tools/gen_src.py` (ca65), który śledził kod od punktów wejścia (też przez trampolinę `bank_call` i procedury
+z tekstem po JSR), a potem zostały raz przekonwertowane do Kick Assemblera (`tools/ca65_to_kick.py`).
+**Od tej pory edytuje się `asm/`**; spec i generator zostają jako archiwum i nie są już aktualizowane.
 
-Stan: **wszystkie cztery banki są w `src/`** (bank 0: 23 moduły, bank 1: 18, bank 2: 27, bank 3: 24).
+Stan: **wszystkie cztery banki są w `asm/`** (bank 0: 23 moduły, bank 1: 18, bank 2: 27, bank 3: 24).
 Najdokładniej opisane są części dyskowe (bank 2 w całości, menu dyskowe, kopiowanie i `@H` w banku 3, polecenia
 BASIC-a i dyskowe polecenia monitora w banku 1). W banku 0 (zamrażanie i menu zamrożenia) i w częściach taśmowych
 nazwane są główne funkcje i moduły; dużo kodu banku 0 jest kopiowane do RAM-u albo modyfikowane w locie i nie ma

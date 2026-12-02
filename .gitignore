@@ -16,3 +16,8 @@
 *.crt
 *.CRT
 *.BIN
+
+# Kick Assembler output and the assembler itself
+v7.3/build/
+*.jar
+.source.txt
