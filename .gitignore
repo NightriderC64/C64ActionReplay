@@ -10,3 +10,9 @@
 
 # VICE emulator snapshots
 *.vsf
+
+# ROM images must never be committed (public repo). The patched V5/V6 .crt
+# files in the root were added before this rule and stay tracked.
+*.crt
+*.CRT
+*.BIN

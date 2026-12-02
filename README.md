@@ -49,6 +49,7 @@ A 3-byte patch at ROM address `$80E0` (file offset `$0130`):
 
 - `bank0.s` .. `bank3.s` — Disassembled source of the PAL V6.0 ROM (ca65 syntax), one file per 8KB bank
 - `ar6.info` — da65 info file used to generate the disassembly
+- `v7.3/` — disassembly of Action Replay V7.3 PAL (all 4 banks plus the 1541 drive code: turbo load/save, warp, `@S`), see `v7.3/README.md`
 - `ar6.cfg` — ld65 linker configuration
 - `Makefile` — Build and verify targets
 
@@ -76,3 +77,10 @@ The `.crt` files use the standard VICE/CCS64 cartridge image format:
 - **Cartridge:** Action Replay Professional V5.0 / V6.0
 - **Manufacturer:** Datel Electronics Ltd, 1988-1989
 - **Regions:** PAL, NTSC
+
+## Deasemblacja V7.3 i notatki
+
+* [`NOTES.md`](NOTES.md): punkt startowy: układ ROM-u, protokół stacji, sumy CRC kodu stacji dla SD2IEC, wolne miejsce w ROM-ie.
+* [`v7.3/`](v7.3/README.md): pełna deasemblacja Action Replay V7.3 (źródła strukturalne, kod stacji 1541) i porównania z V6.0, „V7.0”, „V7.5” i Retro Replay 3.8.
+
+Obrazów ROM nie ma w repozytorium i nie należy ich dodawać.
