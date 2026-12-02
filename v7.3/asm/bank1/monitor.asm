@@ -62,14 +62,14 @@ l8CF8:
         sta     $0313                   // 8CFD
         jsr     s8D31                   // 8D00
         lda     $0164                   // 8D03
-        cmp     $DFED                   // 8D06
+        cmp     io2_cfg_self+IO2        // 8D06
         beq     l8D16                   // 8D09
         sec                             // 8D0B
         jsr     s8D3C                   // 8D0C
         sei                             // 8D0F
         plp                             // 8D10
         jsr     bank_call               // 8D11
-        .word   $802A                   // 8D14 -> bank 0
+        .word   bank0.e802A             // 8D14 -> bank 0
 l8D16:
         jmp     $E37B                   // 8D16
 s8D19:
@@ -84,8 +84,8 @@ s8D19:
         asl                             // 8D2D
         sta     $0313                   // 8D2E
 s8D31:
-        lda     #$25                    // 8D31
-        ldy     #$DF                    // 8D33
+        lda     #<(io2_brk+IO2)         // 8D31
+        ldy     #>(io2_brk+IO2)         // 8D33
 s8D35:
         sta     $0316                   // 8D35
         sty     $0317                   // 8D38
@@ -550,7 +550,7 @@ l9030:
 mon_g:
         jsr     s917E                   // 9031
         lda     $0164                   // 9034
-        cmp     $DFED                   // 9037
+        cmp     io2_cfg_self+IO2        // 9037
         beq     l9040                   // 903A
         clc                             // 903C
         jmp     l8CF8                   // 903D
@@ -570,7 +570,7 @@ l9042:
         sta     $0135                   // 9059
         lda     $0159                   // 905C
         sta     $0134                   // 905F
-        ldx     $DFF3                   // 9062
+        ldx     io2_cfg_tab+5+IO2       // 9062
         lda     $015A                   // 9065
         jmp     l9FA5+$4000             // 9068
 l906B:
@@ -665,8 +665,8 @@ l9112:
 // R: registers
 mon_r:
         jsr     print_cr                // 9119
-        lda     #$0D                    // 911C
-        ldy     #$9C                    // 911E
+        lda     #<mon_reg_header        // 911C
+        ldy     #>mon_reg_header        // 911E
         jsr     b_strout                // 9120
         jsr     s90A1                   // 9123
 
@@ -888,6 +888,7 @@ s9289:
         iny                             // 928E
         sty     $13                     // 928F
         jsr     jt_input_line           // 9291
+l9294:
         stx     $7A                     // 9294
         sty     $7B                     // 9296
         inx                             // 9298
@@ -1124,7 +1125,7 @@ l9428:
         cmp     #$08                    // 9430
         bcc     l943C                   // 9432
         jsr     bank_call+2             // 9434
-        .word   $8109                   // 9437 -> bank 2: jt_save2
+        .word   bank2.jt_save2          // 9437 -> bank 2: jt_save2
         jmp     l943F                   // 9439
 l943C:
         jsr     jt_tape_save            // 943C

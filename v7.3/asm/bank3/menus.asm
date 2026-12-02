@@ -51,18 +51,18 @@ l81B4:
         jsr     CHROUT                  // 81B4
         dex                             // 81B7
         bpl     l81B4                   // 81B8
-        ldx     #$30                    // 81BA
-        ldy     #$DF                    // 81BC
+        ldx     #<(bank1.e9F2F+1+IO2)   // 81BA IMAIN -> bank 1 I/O-2
+        ldy     #>(bank1.e9F2F+1+IO2)   // 81BC
         stx     $0302                   // 81BE
         sty     $0303                   // 81C1
         rts                             // 81C4
 backup_entry:
-        ldx     #$0B                    // 81C5
-        ldy     #$82                    // 81C7
+        ldx     #<backup_menu           // 81C5
+        ldy     #>backup_menu           // 81C7
         bne     menu_enter              // 81C9
 utilities_entry:
-        ldx     #$30                    // 81CB
-        ldy     #$82                    // 81CD
+        ldx     #<utilities_menu        // 81CB
+        ldy     #>utilities_menu        // 81CD
 
 // X/Y = menu routine; keeps device 8/9 and the program end address
 menu_enter:
@@ -106,8 +106,8 @@ backup_menu:
         .text   "BACKUP  MENU"          // 8214
         .byte   $8D                     // 8220
         jsr     show_blocks             // 8221
-        ldx     #$DF                    // 8224
-        ldy     #$85                    // 8226
+        ldx     #<backup_items          // 8224
+        ldy     #>backup_items          // 8226
         lda     #$08                    // 8228
 run_menu:
         jsr     menu                    // 822A
@@ -118,15 +118,15 @@ utilities_menu:
         .byte   $12                     // 8235
         .text   "UTILITIES MENU"        // 8236
         .byte   $8D                     // 8244
-        ldx     #$71                    // 8245
-        ldy     #$86                    // 8247
+        ldx     #<utility_items         // 8245
+        ldy     #>utility_items         // 8247
         lda     #$18                    // 8249
         bne     run_menu                // 824B
 
 // F3 DIRECTORY (bank 2)
 directory:
         jsr     bank_call+2             // 824D
-        .word   $8118                   // 8250 -> bank 2: jt_dir
+        .word   bank2.jt_dir            // 8250 -> bank 2: jt_dir
 
 // "PRESS A KEY" and wait
 press_key:

@@ -78,15 +78,15 @@ l83E3:
         sta     $3D                     // 83F5
         sta     $3E                     // 83F7
         jsr     e8033                   // 83F9
-        lda     #$D6                    // 83FC
-        ldy     #$81                    // 83FE
+        lda     #<e81D6                 // 83FC
+        ldy     #>e81D6                 // 83FE
         jsr     s882B                   // 8400
-        lda     #$74                    // 8403
-        ldy     #$82                    // 8405
-        ldx     $DFF2                   // 8407
+        lda     #<e8274                 // 8403
+        ldy     #>e8274                 // 8405
+        ldx     io2_cfg_tab+4+IO2       // 8407
         jsr     s882B                   // 840A
-        lda     #$2A                    // 840D
-        ldy     #$83                    // 840F
+        lda     #<(e8329+1)             // 840D enters the SBC operand ($78 = SEI)
+        ldy     #>(e8329+1)             // 840F
         jsr     s882B                   // 8411
         ldx     #$70                    // 8414
 l8416:
@@ -94,19 +94,19 @@ l8416:
         sta     $60,x                   // 8419
         dex                             // 841B
         bpl     l8416                   // 841C
-        lda     $DFF4                   // 841E
+        lda     io2_cfg_tab+6+IO2       // 841E
         jmp.abs $0060                   // 8421
 e8424:
         sei                             // 8424
         sta     AR_CTRL                 // 8425
         ldx     #$25                    // 8428
 l842A:
-        lda     e8039+1,x               // 842A
+        lda     CRAM+$3A,x              // 842A saved zero page
         sta     $3A,x                   // 842D
         dex                             // 842F
         bne     l842A                   // 8430
 l8432:
-        lda     $8100,x                 // 8432
+        lda     CRAM+$0100,x            // 8432 saved stack
         sta     $0100,x                 // 8435
         dex                             // 8438
         bne     l8432                   // 8439
@@ -147,7 +147,7 @@ l8476:
         ldx     #$00                    // 8476
 l8478:
         lda     $0100,x                 // 8478
-        sta     $8100,x                 // 847B
+        sta     CRAM+$0100,x            // 847B
         inx                             // 847E
         bne     l8478                   // 847F
         lda     SCREEN                  // 8481

@@ -18,7 +18,7 @@ format_disk:
         ldx     #$0B                    // 807F
         ldy     #$1A                    // 8081
         jsr     bank_call               // 8083
-        .word   $805D                   // 8086 -> bank 0
+        .word   bank0.e805D             // 8086 -> bank 0
         bne     l808D                   // 8088
         jmp     menu_restart            // 808A
 l808D:
@@ -36,7 +36,7 @@ l8091:
         ldx     #$0B                    // 80A7
         ldy     #$0C                    // 80A9
         jsr     bank_call               // 80AB
-        .word   $805D                   // 80AE -> bank 0
+        .word   bank0.e805D             // 80AE -> bank 0
         ldx     $FB                     // 80B0
         tay                             // 80B2
         beq     l80C8                   // 80B3
@@ -64,7 +64,7 @@ l80C8:
 // send the name at $033C to the bank 2 @ wedge, wait for a key
 send_wedge_cmd:
         jsr     bank_call+2             // 80D6
-        .word   $810F                   // 80D9 -> bank 2: jt_wedge
+        .word   bank2.jt_wedge          // 80D9 -> bank 2: jt_wedge
         jsr     UNLSN                   // 80DB
         jmp     press_key               // 80DE
 

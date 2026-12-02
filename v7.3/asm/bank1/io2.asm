@@ -6,6 +6,7 @@
 // and the $DE00 value table.
 // ROM $9F00-$9FFF
 
+        pin($9F00)
 io2_bank_back:
         sei                             // 9F00
         php                             // 9F01
@@ -13,7 +14,7 @@ io2_bank_back:
         lda     $01                     // 9F03
         ora     #$03                    // 9F05
         sta     $01                     // 9F07
-        lda     $DFED                   // 9F09
+        lda     io2_cfg_self+IO2        // 9F09
         jsr     s9FCF+$4000             // 9F0C
         pla                             // 9F0F
         plp                             // 9F10
@@ -22,7 +23,7 @@ l9F12:
         nop                             // 9F12
         php                             // 9F13
         pha                             // 9F14
-        lda     $DFF3                   // 9F15
+        lda     io2_cfg_tab+5+IO2       // 9F15
         jsr     s9FCF+$4000             // 9F18
         pla                             // 9F1B
         plp                             // 9F1C
@@ -31,7 +32,8 @@ l9F12:
 e9F1F:
         nop                             // 9F1F
         jsr     io2_bank_back+$4000     // 9F20
-        lda     $DFED                   // 9F23
+.label io2_brk = * + 2                   // BRK vector target: $DF in the operand, then JSR bank_call+1
+        lda     io2_cfg_self+IO2        // 9F23
         ldx     #$00                    // 9F26
         jsr     bank_call+1             // 9F28
         .word   e8CB3                   // 9F2B
@@ -41,7 +43,8 @@ e9F2F:
         nop                             // 9F2F
         jsr     io2_bank_back+$4000     // 9F30
         jmp     jt_ready                // 9F33
-        .byte   $8A                     // 9F36
+io2_stop:
+        txa                             // 9F36 STOP vector target
 e9F37:
         pha                             // 9F37
         tsx                             // 9F38
@@ -83,14 +86,19 @@ l9F71:
         sta     $01                     // 9F76
         lda     $93                     // 9F78
         bcc     l9F7F                   // 9F7A
+io2_load_off:
         jmp     $F4A5                   // 9F7C
 l9F7F:
+io2_save_off:
         jmp     k_save                  // 9F7F
+// LOAD vector target ($0330 = io2_load+IO2), SAVE vector target ($0332 = io2_save+IO2)
+io2_load:
         .byte   $EA,$EA,$EA             // 9F82
 e9F85:
         nop                             // 9F85
         sec                             // 9F86
         bcs     l9F8E                   // 9F87
+io2_save:
         nop                             // 9F89
         nop                             // 9F8A
         nop                             // 9F8B
@@ -111,9 +119,9 @@ l9FA5:
         jmp     l906B                   // 9FAB
 e9FAE:
         jsr     s9FBF+$4000             // 9FAE
-        bit     $8080                   // 9FB1
-        bit     $8080                   // 9FB4
-        bit     $8080                   // 9FB7
+        bit     ROML_DUMMY              // 9FB1
+        bit     ROML_DUMMY              // 9FB4
+        bit     ROML_DUMMY              // 9FB7
         sta     AR_CTRL                 // 9FBA
         pla                             // 9FBD
         rts                             // 9FBE
@@ -124,14 +132,14 @@ s9FBF:
         pha                             // 9FC3
         lda     #$20                    // 9FC4
         sta     AR_CTRL                 // 9FC6
-        bit     $8080                   // 9FC9
-        bit     $8080                   // 9FCC
+        bit     ROML_DUMMY              // 9FC9
+        bit     ROML_DUMMY              // 9FCC
 s9FCF:
         pha                             // 9FCF
-        lda     $DFF2                   // 9FD0
+        lda     io2_cfg_tab+4+IO2       // 9FD0
         sta     AR_CTRL                 // 9FD3
         pla                             // 9FD6
-        sta     $DFF7                   // 9FD7
+        sta     cram_cfg+IO2            // 9FD7
         sta     AR_CTRL                 // 9FDA
         rts                             // 9FDD
 l9FDE:
@@ -146,6 +154,15 @@ l9FE7:
         jsr     s9FCF+$4000             // 9FE7
         lda     $9E                     // 9FEA
         rts                             // 9FEC
-        .byte   $08,$00,$08,$10,$18,$20,$0A,$23// 9FED
-        .byte   $06,$24,$00,$00,$00,$00,$00,$00// 9FF5
+// $DE00 values: this bank, then the bank_call table (banks 0-3, 4 = RAM, 5 = cartridge off)
+        pin($9FED)
+io2_cfg_self:
+        .byte   $08                     // 9FED
+io2_cfg_tab:
+        .byte   $00,$08,$10,$18,$20,$0A,$23// 9FEE
+        .byte   $06                     // 9FF5
+io2_dollar:
+        .text   "$"                     // 9FF6 file name for the directory
+        .byte   $00,$00,$00,$00,$00,$00 // 9FF7
         .byte   $00,$00,$00             // 9FFD
+        pin($A000)

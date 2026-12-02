@@ -7,6 +7,7 @@
 
 
 // ACTREP40
+        pin($9F00)
 io2_signature:
         .text   "ACTREP40"              // 9F00
         .byte   $00                     // 9F08
@@ -18,10 +19,10 @@ l9F46:
         bit     $18                     // 9F46
         jsr     s9F89                   // 9F48
         sta     io2_copy_loop+2         // 9F4B
-        sta     $9F66                   // 9F4E
+        sta     l9F64+2                 // 9F4E
         sty     e9F5F+4                 // 9F51
         sty     l9F68+2                 // 9F54
-        stx     $9FAA                   // 9F57
+        stx     l9FA8+2                 // 9F57
         ldy     #$00                    // 9F5A
 
 // opcode patched at run time (LDA abs,Y)
@@ -30,19 +31,20 @@ io2_copy_loop:
 e9F5F:
         bcc     l9F68                   // 9F5F
         lda.abs $0000,y                 // 9F61
+l9F64:
         sta.abs $0000,y                 // 9F64
         txa                             // 9F67
 l9F68:
         sta.abs $0000,y                 // 9F68
         iny                             // 9F6B
         bne     io2_copy_loop           // 9F6C
-        dec     $9FAA                   // 9F6E
+        dec     l9FA8+2                 // 9F6E
         beq     l9FB7                   // 9F71
         lda     #$20                    // 9F73
         sta     AR_CTRL                 // 9F75
         jsr     s9F89                   // 9F78
         inc     io2_copy_loop+2         // 9F7B
-        inc     $9F66                   // 9F7E
+        inc     l9F64+2                 // 9F7E
         inc     e9F5F+4                 // 9F81
         inc     l9F68+2                 // 9F84
         bne     io2_copy_loop           // 9F87
@@ -62,16 +64,18 @@ s9F97:
         lda     #$23                    // 9F98
         sta     AR_CTRL                 // 9F9A
         pla                             // 9F9D
-        stx     $9FB6                   // 9F9E
+        stx     l9FB4+2                 // 9F9E
         rts                             // 9FA1
 e9FA2:
         jsr     s9FBF                   // 9FA2
-        stx     $DFAA                   // 9FA5
+        stx     l9FA8+2+IO2             // 9FA5
+l9FA8:
         lda.abs $0000,y                 // 9FA8
         jmp     l9FB7                   // 9FAB
 l9FAE:
         jsr     s9FBF                   // 9FAE
         jsr     s9F97                   // 9FB1
+l9FB4:
         sta.abs $0000,y                 // 9FB4
 l9FB7:
         pha                             // 9FB7
@@ -87,15 +91,15 @@ s9FBF:
         lda     #$20                    // 9FC4
         sta     AR_CTRL                 // 9FC6
         pla                             // 9FC9
-        sta     $DFB9                   // 9FCA
+        sta     l9FB7+2+IO2             // 9FCA
         pla                             // 9FCD
         rts                             // 9FCE
 e9FCF:
         pha                             // 9FCF
-        lda     $DFF2                   // 9FD0
+        lda     io2_cfg_tab+4+IO2       // 9FD0
         sta     AR_CTRL                 // 9FD3
         pla                             // 9FD6
-        sta     $DFF7                   // 9FD7
+        sta     cram_cfg+IO2            // 9FD7
         sta     AR_CTRL                 // 9FDA
         rts                             // 9FDD
 l9FDE:
@@ -109,6 +113,17 @@ e9FE3:
         jsr     e9FCF+$4000             // 9FE7
         lda     $9E                     // 9FEA
         rts                             // 9FEC
-        .byte   $00,$00,$08,$10,$18,$20,$02,$23// 9FED
-        .byte   $06,$43,$EA,$74,$EB,$74,$EB,$74// 9FF5
-        .byte   $EB,$6B,$EB             // 9FFD
+// $DE00 values: this bank, then the bank_call table (banks 0-3, 4 = RAM, 5 = cartridge off)
+        pin($9FED)
+io2_cfg_self:
+        .byte   $00                     // 9FED
+io2_cfg_tab:
+        .byte   $00,$08,$10,$18,$20,$02,$23// 9FEE
+        .byte   $06,$43,$EA             // 9FF5
+// CPU vectors while the ROM is seen at $E000-$FFFF (ultimax, freeze)
+        pin($9FF8)
+        .word   freeze_nmi+ULTIMAX      // 9FF8
+        .word   freeze_nmi+ULTIMAX      // 9FFA NMI
+        .word   freeze_nmi+ULTIMAX      // 9FFC RESET
+        .word   freeze_irq+ULTIMAX      // 9FFE IRQ
+        pin($A000)

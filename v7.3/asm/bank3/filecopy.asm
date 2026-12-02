@@ -20,8 +20,8 @@ filecopy_main:
 l93CD:
         jsr     ins_both                // 93CD
         lda     #$01                    // 93D0
-        ldx     #$36                    // 93D2
-        ldy     #$99                    // 93D4
+        ldx     #<d9936                 // 93D2
+        ldy     #>d9936                 // 93D4
         jsr     SETNAM                  // 93D6
         ldy     #$00                    // 93D9
         ldx     $F9                     // 93DB
@@ -278,7 +278,7 @@ l95C8:
         lda     #$80                    // 95EE
         sta     $9D                     // 95F0
         jsr     bank_call+2             // 95F2
-        .word   $8109                   // 95F5 -> bank 2: jt_save2
+        .word   bank2.jt_save2          // 95F5 -> bank 2: jt_save2
         lda     $90                     // 95F7
         beq     l95FE                   // 95F9
         jsr     l96EC                   // 95FB
@@ -415,7 +415,7 @@ l96EC:
 fc_status:
         jsr     CHROUT                  // 96EE
         jsr     bank_call+2             // 96F1
-        .word   $811B                   // 96F4 -> bank 2: jt_status
+        .word   bank2.jt_status         // 96F4 -> bank 2: jt_status
         rts                             // 96F6
 
 // bank 2 LOAD or VERIFY
@@ -423,11 +423,11 @@ fc_load_verify:
         bit     $033C                   // 96F7
         bmi     l9702                   // 96FA
         jsr     bank_call+2             // 96FC
-        .word   $8106                   // 96FF -> bank 2: jt_verify
+        .word   bank2.jt_verify         // 96FF -> bank 2: jt_verify
         rts                             // 9701
 l9702:
         jsr     bank_call+2             // 9702
-        .word   $8100                   // 9705 -> bank 2: jt_load
+        .word   bank2.jt_load           // 9705 -> bank 2: jt_load
         rts                             // 9707
 ask_another_disk:
         jsr     print_inline            // 9708

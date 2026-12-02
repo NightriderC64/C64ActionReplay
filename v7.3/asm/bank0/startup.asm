@@ -53,10 +53,10 @@ l80AE:
 
 // M: monitor (bank 1)
 menu_monitor:
-        lda     $DFED                   // 80B7
+        lda     io2_cfg_self+IO2        // 80B7
         ldx     $0878                   // 80BA
         jsr     bank_call+1             // 80BD
-        .word   $801E                   // 80C0 -> bank 1: jt_monitor
+        .word   bank1.jt_monitor        // 80C0 -> bank 1: jt_monitor
 l80C2:
         bcs     l80CB                   // 80C2
         sei                             // 80C4
@@ -95,10 +95,10 @@ l813E:
         jsr     s8572                   // 8140
         jsr     s8560                   // 8143
         jsr     bank_call+1             // 8146
-        .word   $8009                   // 8149 -> bank 1: jt_cold
+        .word   bank1.jt_cold           // 8149 -> bank 1: jt_cold
 l814B:
         jsr     bank_call+3             // 814B
-        .word   $8021                   // 814E -> bank 3: jt_utilities
+        .word   bank3.jt_utilities      // 814E -> bank 3: jt_utilities
 s8150:
         lda     #$00                    // 8150
         tay                             // 8152

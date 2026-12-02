@@ -32,12 +32,12 @@ s8816:
 s881F:
         ldx     #$D8                    // 881F
 l8821:
-        lda     #$F6                    // 8821
-        ldy     #$88                    // 8823
+        lda     #<e88F6                 // 8821
+        ldy     #>e88F6                 // 8823
         bne     s882B                   // 8825
 l8827:
-        lda     #$29                    // 8827
-        ldy     #$89                    // 8829
+        lda     #<e8929                 // 8827
+        ldy     #>e8929                 // 8829
 s882B:
         sta     $0100                   // 882B
         lda     $A9                     // 882E
@@ -63,15 +63,15 @@ l883E:
         jmp     $0100                   // 8850
 l8853:
         jsr     s8876                   // 8853
-        lda     #$88                    // 8856
+        lda     #>(CRAM+$0800)          // 8856
         ldy     #$08                    // 8858
         bne     s8888                   // 885A
 l885C:
         lda     #$08                    // 885C
-        ldy     #$88                    // 885E
+        ldy     #>(CRAM+$0800)          // 885E
         jsr     s8888                   // 8860
 s8863:
-        lda     #$9E                    // 8863
+        lda     #>cram_page_9E          // 8863
         ldy     #$08                    // 8865
         jsr     s8885                   // 8867
         ldx     #$0E                    // 886A
@@ -89,7 +89,7 @@ l8878:
         dex                             // 887E
         bpl     l8878                   // 887F
         lda     #$08                    // 8881
-        ldy     #$9E                    // 8883
+        ldy     #>cram_page_9E          // 8883
 s8885:
         ldx     #$01                    // 8885
 .label s8888 = * + 1
@@ -97,13 +97,13 @@ s8885:
         jmp     e8015                   // 888A
 l888D:
         lda     #$02                    // 888D
-        ldy     #$82                    // 888F
+        ldy     #>(CRAM+$0200)          // 888F
         ldx     #$08                    // 8891
 l8893:
         jmp     e8012                   // 8893
 s8896:
         lda     #$04                    // 8896
-        ldy     #$84                    // 8898
+        ldy     #>(CRAM+$0400)          // 8898
         ldx     #$06                    // 889A
         bne     l8893                   // 889C
 
@@ -153,4 +153,4 @@ l88E6:
         lda     #$01                    // 88ED
         ldx     #$02                    // 88EF
         ldy     #$03                    // 88F1
-        jmp     $EB74                   // 88F3
+        jmp     freeze_nmi+ULTIMAX      // 88F3 enter the freeze code like an NMI (ultimax)

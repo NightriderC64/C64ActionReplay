@@ -139,9 +139,9 @@ cmd_delete:
         sta     $C1                     // 82DF
         lda     $0303                   // 82E1
         sta     $C2                     // 82E4
-        lda     #$F4                    // 82E6
+        lda     #<e82F4                 // 82E6
         sta     $0302                   // 82E8
-        lda     #$82                    // 82EB
+        lda     #>e82F4                 // 82EB
         sta     $0303                   // 82ED
         sec                             // 82F0
         jmp     $A4A9                   // 82F1
@@ -265,7 +265,7 @@ l83AA:
         bne     l83CA                   // 83B2
 cmd_backup:
         jsr     bank_call+3             // 83B4
-        .word   $8036                   // 83B7 -> bank 3: jt_diskcopy
+        .word   bank3.jt_diskcopy       // 83B7 -> bank 3: jt_diskcopy
         jmp     l83E0                   // 83B9
 
 // $: directory
@@ -286,12 +286,12 @@ l83CA:
         stx     $BA                     // 83D3
 l83D5:
         jsr     bank_call+2             // 83D5
-        .word   $810F                   // 83D8 -> bank 2: jt_wedge
+        .word   bank2.jt_wedge          // 83D8 -> bank 2: jt_wedge
 l83DA:
         rts                             // 83DA
 cmd_copy:
         jsr     bank_call+3             // 83DB
-        .word   $8012                   // 83DE -> bank 3: jt_filecopy
+        .word   bank3.jt_filecopy       // 83DE -> bank 3: jt_filecopy
 l83E0:
         bcc     l83DA                   // 83E0
         jmp     $E1D1                   // 83E2
@@ -302,13 +302,17 @@ l83E7:
         bit     $07A2                   // 83E7
         ldy     #$03                    // 83EA
 l83EC:
-        lda     $83F9,x                 // 83EC
+        lda     d_vectors,x             // 83EC
         sta     $0330,y                 // 83EF
         dex                             // 83F2
         dey                             // 83F3
         bpl     l83EC                   // 83F4
         jmp     $E18D                   // 83F6
-        .byte   $7C,$DF,$7F,$DF,$82,$DF,$89,$DF// 83F9
+d_vectors:
+        .word   io2_load_off+IO2        // 83F9 OFF: LOAD/SAVE vectors
+        .word   io2_save_off+IO2        // 83FB
+        .word   io2_load+IO2            // 83FD ON: fastload
+        .word   io2_save+IO2            // 83FF
 set_device:
         stx     $9E                     // 8401
         jsr     s8409                   // 8403
@@ -320,8 +324,8 @@ s8409:
         bcc     l8408                   // 840B
         beq     l8415                   // 840D
 l840F:
-        lda     #$36                    // 840F
-        ldx     #$DF                    // 8411
+        lda     #<(io2_stop+IO2)        // 840F
+        ldx     #>(io2_stop+IO2)        // 8411
         bne     l8419                   // 8413
 l8415:
         lda     #$ED                    // 8415
@@ -340,7 +344,7 @@ tape_turbo_on:
         .text   "TAPE TURBO ON"         // 8428
         .byte   $00                     // 8435
         lda     $0329                   // 8436
-        cmp     #$DF                    // 8439
+        cmp     #>(io2_stop+IO2)        // 8439
         bne     l840F                   // 843B
         jsr     l8415                   // 843D
         jsr     print_inline            // 8440
@@ -350,15 +354,15 @@ tape_turbo_on:
 // LOAD/SAVE vectors -> fastload ($DF82/$DF89)
 set_vectors:
         sei                             // 8448
-        ldx     #$82                    // 8449
-        ldy     #$DF                    // 844B
+        ldx     #<(io2_load+IO2)        // 8449
+        ldy     #>(io2_load+IO2)        // 844B
         lda     $0331                   // 844D
         cmp     #$F4                    // 8450
         bne     l845A                   // 8452
         stx     $0330                   // 8454
         sty     $0331                   // 8457
 l845A:
-        ldx     #$89                    // 845A
+        ldx     #<(io2_save+IO2)        // 845A
         lda     $0333                   // 845C
         cmp     #$F5                    // 845F
         bne     l8469                   // 8461
@@ -392,6 +396,7 @@ l8497:
         lda     #$01                    // 8498
         sta     CIA1_CRA                // 849A
         jsr     jt_input_line           // 849D
+l84A0:
         stx     $7A                     // 84A0
         sty     $7B                     // 84A2
         jsr.abs $0073                   // 84A4
@@ -517,7 +522,7 @@ l8564:
         pha                             // 8569
         php                             // 856A
         pha                             // 856B
-        lda     $DFF3                   // 856C
+        lda     io2_cfg_tab+5+IO2       // 856C
         jmp     l9FDE+$4000             // 856F
 cmd_zap:
         ldx     #$FF                    // 8572

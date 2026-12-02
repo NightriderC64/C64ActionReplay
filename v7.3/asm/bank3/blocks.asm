@@ -42,7 +42,7 @@ print_blocks:
         jsr     plot_xy                 // 8845
         ldx     $BF                     // 8848
         jsr     bank_call+2             // 884A
-        .word   $8121                   // 884D -> bank 2: jt_blockcount
+        .word   bank2.jt_blockcount     // 884D -> bank 2: jt_blockcount
         stx     $BF                     // 884F
 l8851:
         lda     #$00                    // 8851

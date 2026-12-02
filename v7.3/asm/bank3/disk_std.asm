@@ -10,7 +10,7 @@ backup_disk_std:
         jsr     input_name              // 88AA
         ldy     #$B9                    // 88AD
 l88AF:
-        lda     $88C0,y                 // 88AF
+        lda     rom_88C1-1,y            // 88AF
         sta     $0346,y                 // 88B2
         dey                             // 88B5
         bne     l88AF                   // 88B6

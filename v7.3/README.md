@@ -26,6 +26,7 @@ Potrzebne: Java i `KickAss.jar` (Kick Assembler 5.x, sprawdzone na 5.25; nie jes
 make KICKASS=/ścieżka/KickAss.jar                      # build/ar73.bin (32 KB) i build/bank0..3.bin
 make verify KICKASS=... ROM=/ścieżka/ARv7.3.bin         # porównanie 1:1 z oryginałem, bank po banku
 make drivecheck KICKASS=...                             # czy zmienił się kod stacji
+make reloctest KICKASS=...                              # test przesuwalności (brak stałych adresów ROM)
 ```
 
 Bez `make`: `java -jar KickAss.jar asm/ar73.asm -odir build`, potem
@@ -44,8 +45,29 @@ Układ źródeł:
 * `lda.abs $0024,y` to wymuszony tryb absolutny tam, gdzie oryginał nie używa strony zerowej (ca65: `a:`).
 * Teksty są w `.text` z `.encoding "ascii"` (wielkie litery, ASCII = PETSCII).
 
-Uwaga: w kodzie zostało ok. 100 instrukcji ze stałym adresem w ROM-ie (`$8000-$9FFF`, np. `lda $9FF8,x`, tablice
-w I/O-2, samomodyfikujący się kod). Przesuwanie kodu wymaga najpierw zamiany ich na etykiety.
+### Przesuwalność kodu (`make reloctest`)
+
+Kod nie ma już stałych adresów w ROM-ie: każdy argument i każde `.word` wskazujące na `$8000-$9FFF` albo na stronę
+I/O-2 jest etykietą, więc kod można przesuwać, wycinać i dopisywać. Zasady:
+
+* Strona I/O-2: ostatnia strona ROM-u (`$9F00-$9FFF`) jest widoczna też pod `$DF00`; adres w I/O-2 pisze się
+  `etykieta+IO2`. W trybie ultimax (zamrożenie) bank jest też pod `$E000-$FFFF`: `etykieta+ULTIMAX`
+  (np. wektory NMI/IRQ `freeze_nmi+ULTIMAX`).
+* Miejsca, które muszą leżeć pod stałym adresem (strona I/O-2, `$9FED`, wektory na końcu banku), mają makro
+  `pin(adres)`: przesunięcie kończy się błędem asemblacji.
+* RAM kartridża ma stałe adresy z nazwami w `asm/symbols.asm` (`CRAM`, `cram_color`, `cram_io2`, `cram_cfg`...),
+  tak samo `AR_CTRL` (`$DE00`) i `ROML_DUMMY` (odczyt w obszarze ROM-u tylko dla opóźnienia).
+* Wywołania między bankami: `jsr bank_call+n` i `.word bankN.etykieta`; `bank_call` wylicza bank z młodszego
+  bajtu adresu (`sbc #<bank_call`), `.errorif` pilnuje, żeby się mieścił.
+* Program LOADER (SAVE LOADER) jest składany z sektorów po 254 bajty z tablicy w banku 3; asercje w
+  `bank2/loader_prg.asm` pilnują, żeby `dir_list`, `std_load` i `warp_rx_sector` mieściły się w swoich sektorach.
+
+`tools/reloc_check.py` buduje ROM drugi raz z `-define RELOC_TEST` (bank n zaczyna się od `$8000+(n+1)*$0111`)
+i porównuje oba zrzuty bajtów: każdy adres w ROM-ie musi się przesunąć razem z kodem, poza nazwanymi stałymi
+adresami kartridża. Stan: 1604 przesunięte odwołania, 45 stałych, 0 błędów. `make reloctest WARNINGS=1` pokazuje
+też możliwe wskaźniki ukryte w danych i parach `lda #$xx` (82 pozycje, przejrzane ręcznie: kody klawiszy, teksty,
+tablice monitora, kod stacji). Literały, które nie są adresami (kody klawiszy, czasy, flagi), nie dają się
+odróżnić automatycznie.
 
 ## Kontrola kodu stacji (`make drivecheck`)
 

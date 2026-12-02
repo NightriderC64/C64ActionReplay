@@ -8,5 +8,6 @@
 
 // CBM80 cartridge header
 cart_vectors:
-        ora     #$80                    // 8000
-        .byte   $0C,$80,$C3,$C2,$CD,$38,$30// 8002
+        .word   jt_exit_fastload        // 8000 cold start
+        .word   jt_nmi                  // 8002 warm start (NMI)
+        .byte   $C3,$C2,$CD,$38,$30     // 8004 "CBM80"

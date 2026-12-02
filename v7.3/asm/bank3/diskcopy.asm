@@ -41,7 +41,7 @@ l9981:
         bit     $1F                     // 9989
         bmi     l999C                   // 998B
         jsr     bank_call+2             // 998D
-        .word   $9009                   // 9990 -> bank 2: zone_sectors
+        .word   bank2.zone_sectors      // 9990 -> bank 2: zone_sectors
         lda     $10                     // 9992
         asl                             // 9994
         asl                             // 9995
@@ -88,7 +88,7 @@ l99BF:
 l99D7:
         lda     l9A40+1,x               // 99D7
         sta     $0800,x                 // 99DA
-        lda     $9B41,x                 // 99DD
+        lda     rom_9A41+$100,x         // 99DD
         sta     $0900,x                 // 99E0
         inx                             // 99E3
         bne     l99D7                   // 99E4
@@ -126,7 +126,7 @@ l9A1F:
 dc_errors:
         sta     $BA                     // 9A22
         jsr     bank_call+2             // 9A24
-        .word   $08C4                   // 9A27 RAM $08C4 with bank 2 mapped
+        .word   r800_08C4               // 9A27 RAM $08C4 with bank 2 mapped
         bit     $8C                     // 9A29
         bpl     l9A40                   // 9A2B
         jsr     print_inline            // 9A2D
@@ -141,7 +141,7 @@ l9A40:
 // ---- code copied to $0800 before use (455 bytes) ----
 rom_9A41:
         .pseudopc $0800 {
-        jsr     $8698                   // 0800 bank 2: dsk_enter
+        jsr     bank2.dsk_enter         // 0800 (bank 2 mapped)
         txs                             // 0803
         lda     $FA                     // 0804
         sta     $BA                     // 0806
@@ -157,23 +157,23 @@ rom_9A41:
         ldx     #$1C                    // 081A
         ldy     #$FF                    // 081C
 r800_081E:
-        jsr     $88FF                   // 081E bank 2: upload
+        jsr     bank2.upload            // 081E (bank 2 mapped)
         lda     #$FF                    // 0821
         bcs     r800_0856               // 0823
-        jsr     $8E0A                   // 0825 bank 2
+        jsr     bank2.save_ram_setup    // 0825 (bank 2 mapped)
         ldx     $50                     // 0828
         bit     $1F                     // 082A
         bmi     r800_0836               // 082C
         ldy     $0351,x                 // 082E
         iny                             // 0831
         tya                             // 0832
-        jsr     $8239                   // 0833 bank 2: tx_byte
+        jsr     bank2.tx_byte           // 0833 (bank 2 mapped)
 r800_0836:
         ldx     $50                     // 0836
         lda     $0352,x                 // 0838
         sta     $10                     // 083B
         pha                             // 083D
-        jsr     $8239                   // 083E bank 2: tx_byte
+        jsr     bank2.tx_byte           // 083E (bank 2 mapped)
         pla                             // 0841
         bmi     r800_0856               // 0842
         jsr     r800_0859               // 0844
@@ -186,7 +186,7 @@ r800_0836:
         bcc     r800_0836               // 0852
         lda     #$00                    // 0854
 r800_0856:
-        jmp     $880A                   // 0856 bank 2
+        jmp     bank2.l880A             // 0856 (bank 2 mapped)
 r800_0859:
         bit     $1F                     // 0859
         bmi     r800_08AD               // 085B
@@ -196,7 +196,7 @@ r800_0861:
         sta     $033C,x                 // 0861
         dex                             // 0864
         bpl     r800_0861               // 0865
-        jsr     $9009                   // 0867 bank 2: zone_sectors
+        jsr     bank2.zone_sectors      // 0867 (bank 2 mapped)
         ldy     #$08                    // 086A
         lda     $13                     // 086C
         sta     $41                     // 086E
@@ -230,8 +230,8 @@ r800_088C:
         ldx     #$00                    // 0897
         jsr     $0115                   // 0899
         pla                             // 089C
-        jsr     $8239                   // 089D bank 2: tx_byte
-        jsr     $8242                   // 08A0 bank 2: tx_page
+        jsr     bank2.tx_byte           // 089D (bank 2 mapped)
+        jsr     bank2.tx_page           // 08A0 (bank 2 mapped)
         pla                             // 08A3
         clc                             // 08A4
         adc     #$07                    // 08A5
@@ -247,286 +247,174 @@ r800_08AD:
         ldx     #$00                    // 08B5
 r800_08B7:
         jsr     $0115                   // 08B7
-        jsr     $8242                   // 08BA bank 2: tx_page
+        jsr     bank2.tx_page           // 08BA (bank 2 mapped)
         inc     $AD                     // 08BD
         dec     $40                     // 08BF
         bne     r800_08B7               // 08C1
         rts                             // 08C3
-        .byte   $A9                     // 08C4
-        .byte   $00                     // 08C5
-        .byte   $85                     // 08C6
-        .byte   $FE                     // 08C7
-        .byte   $6A                     // 08C8
-        .byte   $85                     // 08C9
-        .byte   $93                     // 08CA
-        .byte   $20                     // 08CB
-        .byte   $98                     // 08CC
-        .byte   $86                     // 08CD
-        .byte   $9A                     // 08CE
-        .byte   $20                     // 08CF
-        .byte   $E3                     // 08D0
-        .byte   $88                     // 08D1
-        .byte   $A9                     // 08D2
-        .byte   $FF                     // 08D3
-        .byte   $85                     // 08D4
-        .byte   $1C                     // 08D5
-        .byte   $A0                     // 08D6
-        .byte   $3F                     // 08D7
-        .byte   $B9                     // 08D8
-        .byte   $20                     // 08D9
-        .byte   $09                     // 08DA
-        .byte   $99                     // 08DB
-        .byte   $3F                     // 08DC
-        .byte   $01                     // 08DD
-        .byte   $88                     // 08DE
-        .byte   $10                     // 08DF
-        .byte   $F7                     // 08E0
-        .byte   $A5                     // 08E1
-        .byte   $93                     // 08E2
-        .byte   $F0                     // 08E3
-        .byte   $05                     // 08E4
-        .byte   $A9                     // 08E5
-        .byte   $24                     // 08E6
-        .byte   $8D                     // 08E7
-        .byte   $44                     // 08E8
-        .byte   $01                     // 08E9
-        .byte   $A5                     // 08EA
-        .byte   $51                     // 08EB
-        .byte   $85                     // 08EC
-        .byte   $50                     // 08ED
-        .byte   $A9                     // 08EE
-        .byte   $0B                     // 08EF
-        .byte   $85                     // 08F0
-        .byte   $0E                     // 08F1
-        .byte   $A6                     // 08F2
-        .byte   $50                     // 08F3
-        .byte   $E6                     // 08F4
-        .byte   $50                     // 08F5
-        .byte   $BD                     // 08F6
-        .byte   $52                     // 08F7
-        .byte   $03                     // 08F8
-        .byte   $30                     // 08F9
-        .byte   $22                     // 08FA
-        .byte   $85                     // 08FB
-        .byte   $21                     // 08FC
-        .byte   $A9                     // 08FD
-        .byte   $03                     // 08FE
-        .byte   $85                     // 08FF
-        .byte   $F3                     // 0900
-        .byte   $A5                     // 0901
-        .byte   $21                     // 0902
-        .byte   $A2                     // 0903
-        .byte   $00                     // 0904
-        .byte   $86                     // 0905
-        .byte   $FD                     // 0906
-        .byte   $20                     // 0907
-        .byte   $C9                     // 0908
-        .byte   $84                     // 0909
-        .byte   $A5                     // 090A
-        .byte   $FD                     // 090B
-        .byte   $F0                     // 090C
-        .byte   $06                     // 090D
-        .byte   $C6                     // 090E
-        .byte   $F3                     // 090F
-        .byte   $D0                     // 0910
-        .byte   $EF                     // 0911
-        .byte   $E6                     // 0912
-        .byte   $FE                     // 0913
-        .byte   $A5                     // 0914
-        .byte   $0E                     // 0915
-        .byte   $18                     // 0916
-        .byte   $65                     // 0917
-        .byte   $13                     // 0918
-        .byte   $C9                     // 0919
-        .byte   $EB                     // 091A
-        .byte   $90                     // 091B
-        .byte   $D3                     // 091C
-        .byte   $4C                     // 091D
-        .byte   $00                     // 091E
-        .byte   $88                     // 091F
-        .byte   $E6                     // 0920
-        .byte   $01                     // 0921
-        .byte   $B9                     // 0922
-        .byte   $00                     // 0923
-        .byte   $02                     // 0924
-        .byte   $91                     // 0925
-        .byte   $0F                     // 0926
-        .byte   $51                     // 0927
-        .byte   $0F                     // 0928
-        .byte   $F0                     // 0929
-        .byte   $04                     // 092A
-        .byte   $A9                     // 092B
-        .byte   $40                     // 092C
-        .byte   $85                     // 092D
-        .byte   $FD                     // 092E
-        .byte   $C8                     // 092F
-        .byte   $D0                     // 0930
-        .byte   $F0                     // 0931
-        .byte   $C6                     // 0932
-        .byte   $01                     // 0933
-        .byte   $A6                     // 0934
-        .byte   $0C                     // 0935
-        .byte   $BD                     // 0936
-        .byte   $15                     // 0937
-        .byte   $01                     // 0938
-        .byte   $10                     // 0939
-        .byte   $08                     // 093A
-        .byte   $24                     // 093B
-        .byte   $1F                     // 093C
-        .byte   $10                     // 093D
-        .byte   $02                     // 093E
-        .byte   $A5                     // 093F
-        .byte   $90                     // 0940
-        .byte   $85                     // 0941
-        .byte   $FD                     // 0942
-        .byte   $60                     // 0943
-.label s9B85 = rom_9A41 + 324// also called in place from ROM
-        .byte   $20                     // 0944
-        .byte   $58                     // 0945
-        .byte   $88                     // 0946
-        .byte   $D1                     // 0947
-        .byte   $89                     // 0948
-        .byte   $F0                     // 0949
-        .byte   $3A                     // 094A
-        .byte   $30                     // 094B
-        .byte   $0C                     // 094C
-        .byte   $A9                     // 094D
-        .byte   $24                     // 094E
-        .byte   $85                     // 094F
-        .byte   $F8                     // 0950
-        .byte   $A2                     // 0951
-        .byte   $0E                     // 0952
-        .byte   $A9                     // 0953
-        .byte   $12                     // 0954
-        .byte   $A0                     // 0955
-        .byte   $00                     // 0956
-        .byte   $F0                     // 0957
-        .byte   $1D                     // 0958
-.label l9B9A = rom_9A41 + 345// also called in place from ROM
-        .byte   $A9                     // 0959
-        .byte   $51                     // 095A
-        .byte   $85                     // 095B
-        .byte   $F8                     // 095C
-        .byte   $A9                     // 095D
-        .byte   $28                     // 095E
-        .byte   $85                     // 095F
-        .byte   $13                     // 0960
-        .byte   $A2                     // 0961
-        .byte   $0E                     // 0962
-        .byte   $A9                     // 0963
-        .byte   $28                     // 0964
-        .byte   $A0                     // 0965
-        .byte   $01                     // 0966
-        .byte   $20                     // 0967
-        .byte   $B7                     // 0968
-        .byte   $9B                     // 0969
-        .byte   $A0                     // 096A
-        .byte   $00                     // 096B
-        .byte   $B1                     // 096C
-        .byte   $FD                     // 096D
-        .byte   $48                     // 096E
-        .byte   $C8                     // 096F
-        .byte   $B1                     // 0970
-        .byte   $FD                     // 0971
-        .byte   $A8                     // 0972
-        .byte   $68                     // 0973
-        .byte   $A2                     // 0974
-        .byte   $0F                     // 0975
-.label l9BB7 = rom_9A41 + 374// also called in place from ROM
-        .byte   $20                     // 0976
-        .byte   $57                     // 0977
-        .byte   $88                     // 0978
-        .byte   $27                     // 0979
-        .byte   $80                     // 097A
-        .byte   $20                     // 097B
-        .byte   $91                     // 097C
-        .byte   $87                     // 097D
-        .byte   $20                     // 097E
-        .byte   $58                     // 097F
-        .byte   $88                     // 0980
-        .byte   $1B                     // 0981
-        .byte   $81                     // 0982
-        .byte   $90                     // 0983
-        .byte   $03                     // 0984
-.label l9BC6 = rom_9A41 + 389// also called in place from ROM
-        .byte   $4C                     // 0985
-        .byte   $1A                     // 0986
-        .byte   $99                     // 0987
-.label l9BC9 = rom_9A41 + 392// also called in place from ROM
-        .byte   $60                     // 0988
-        .byte   $84                     // 0989
-        .byte   $24                     // 098A
-        .byte   $24                     // 098B
-        .byte   $1F                     // 098C
-        .byte   $30                     // 098D
-        .byte   $0F                     // 098E
-        .byte   $20                     // 098F
-        .byte   $58                     // 0990
-        .byte   $88                     // 0991
-        .byte   $09                     // 0992
-        .byte   $90                     // 0993
-        .byte   $A5                     // 0994
-        .byte   $10                     // 0995
-        .byte   $0A                     // 0996
-        .byte   $0A                     // 0997
-        .byte   $A8                     // 0998
-        .byte   $B9                     // 0999
-        .byte   $00                     // 099A
-        .byte   $0E                     // 099B
-        .byte   $90                     // 099C
-        .byte   $13                     // 099D
-        .byte   $A9                     // 099E
-        .byte   $0E                     // 099F
-        .byte   $E0                     // 09A0
-        .byte   $29                     // 09A1
-        .byte   $69                     // 09A2
-        .byte   $00                     // 09A3
-        .byte   $85                     // 09A4
-        .byte   $FE                     // 09A5
-        .byte   $A9                     // 09A6
-        .byte   $0A                     // 09A7
-        .byte   $18                     // 09A8
-        .byte   $69                     // 09A9
-        .byte   $06                     // 09AA
-        .byte   $CA                     // 09AB
-        .byte   $10                     // 09AC
-        .byte   $FB                     // 09AD
-        .byte   $A8                     // 09AE
-        .byte   $B1                     // 09AF
-        .byte   $FD                     // 09B0
-        .byte   $A4                     // 09B1
-        .byte   $24                     // 09B2
-        .byte   $C5                     // 09B3
-        .byte   $13                     // 09B4
-        .byte   $60                     // 09B5
-.label e9BF7 = rom_9A41 + 438// also called in place from ROM
-        .byte   $A2                     // 09B6
-        .byte   $AE                     // 09B7
-.label l9BF9 = rom_9A41 + 440// also called in place from ROM
-        .byte   $BD                     // 09B8
-        .byte   $07                     // 09B9
-        .byte   $9C                     // 09BA
-        .byte   $9D                     // 09BB
-        .byte   $50                     // 09BC
-        .byte   $03                     // 09BD
-        .byte   $CA                     // 09BE
-        .byte   $D0                     // 09BF
-        .byte   $F7                     // 09C0
-        .byte   $20                     // 09C1
-        .byte   $58                     // 09C2
-        .byte   $88                     // 09C3
-        .byte   $51                     // 09C4
-        .byte   $03                     // 09C5
-        .byte   $60                     // 09C6
+// $08C4: entered from bank 3 through bank_call+2 (.word $08C4), bank 2 mapped
+r800_08C4:
+        lda     #$00                    // 08C4
+        sta     $FE                     // 08C6
+        ror                             // 08C8
+        sta     $93                     // 08C9
+        jsr     bank2.dsk_enter         // 08CB
+        txs                             // 08CE
+        jsr     bank2.upload_track_loader// 08CF
+        lda     #$FF                    // 08D2
+        sta     $1C                     // 08D4
+        ldy     #$3F                    // 08D6
+r800_08D8:
+        lda     r800_0920,y             // 08D8
+        sta     $013F,y                 // 08DB
+        dey                             // 08DE
+        bpl     r800_08D8               // 08DF
+        lda     $93                     // 08E1
+        beq     r800_08EA               // 08E3
+        lda     #$24                    // 08E5
+        sta     $0144                   // 08E7
+r800_08EA:
+        lda     $51                     // 08EA
+        sta     $50                     // 08EC
+        lda     #$0B                    // 08EE
+r800_08F0:
+        sta     $0E                     // 08F0
+        ldx     $50                     // 08F2
+        inc     $50                     // 08F4
+        lda     $0352,x                 // 08F6
+        bmi     r800_091D               // 08F9
+        sta     $21                     // 08FB
+        lda     #$03                    // 08FD
+        sta     $F3                     // 08FF
+r800_0901:
+        lda     $21                     // 0901
+        ldx     #$00                    // 0903
+        stx     $FD                     // 0905
+        jsr     bank2.read_track        // 0907
+        lda     $FD                     // 090A
+        beq     r800_0914               // 090C
+        dec     $F3                     // 090E
+        bne     r800_0901               // 0910
+        inc     $FE                     // 0912
+r800_0914:
+        lda     $0E                     // 0914
+        clc                             // 0916
+        adc     $13                     // 0917
+        cmp     #$EB                    // 0919
+        bcc     r800_08F0               // 091B
+r800_091D:
+        jmp     bank2.l8800             // 091D
+r800_0920:
+        inc     $01                     // 0920
+r800_0922:
+        lda     $0200,y                 // 0922
+        sta     ($0F),y                 // 0925
+        eor     ($0F),y                 // 0927
+        beq     r800_092F               // 0929
+        lda     #$40                    // 092B
+        sta     $FD                     // 092D
+r800_092F:
+        iny                             // 092F
+        bne     r800_0922               // 0930
+        dec     $01                     // 0932
+        ldx     $0C                     // 0934
+        lda     $0115,x                 // 0936
+        bpl     r800_0943               // 0939
+        bit     $1F                     // 093B
+        bpl     r800_0941               // 093D
+        lda     $90                     // 093F
+r800_0941:
+        sta     $FD                     // 0941
+r800_0943:
+        rts                             // 0943
         }
+// From here on the code runs in place in ROM (bank 3); it is copied to $0944-$09C6 too, unused there.
+s9B85:
+        jsr     bank_call+2             // 9B85
+        .word   bank2.detect_drive      // 9B88
+        beq     l9BC6                   // 9B8A
+        bmi     l9B9A                   // 9B8C
+        lda     #$24                    // 9B8E
+        sta     $F8                     // 9B90
+        ldx     #$0E                    // 9B92
+        lda     #$12                    // 9B94
+        ldy     #$00                    // 9B96
+        beq     l9BB7                   // 9B98
+l9B9A:
+        lda     #$51                    // 9B9A
+        sta     $F8                     // 9B9C
+        lda     #$28                    // 9B9E
+        sta     $13                     // 9BA0
+        ldx     #$0E                    // 9BA2
+        lda     #$28                    // 9BA4
+        ldy     #$01                    // 9BA6
+        jsr     l9BB7                   // 9BA8
+        ldy     #$00                    // 9BAB
+        lda     ($FD),y                 // 9BAD
+        pha                             // 9BAF
+        iny                             // 9BB0
+        lda     ($FD),y                 // 9BB1
+        tay                             // 9BB3
+        pla                             // 9BB4
+        ldx     #$0F                    // 9BB5
+l9BB7:
+        jsr     bank_call+1             // 9BB7
+        .word   bank1.jt_block_read     // 9BBA
+        jsr     l8791                   // 9BBC
+        jsr     bank_call+2             // 9BBF
+        .word   bank2.jt_status         // 9BC2
+        bcc     l9BC9                   // 9BC4
+l9BC6:
+        jmp     l991A                   // 9BC6
+l9BC9:
+        rts                             // 9BC9
+        sty     $24                     // 9BCA
+        bit     $1F                     // 9BCC
+        bmi     l9BDF                   // 9BCE
+        jsr     bank_call+2             // 9BD0
+        .word   bank2.zone_sectors      // 9BD3
+        lda     $10                     // 9BD5
+        asl                             // 9BD7
+        asl                             // 9BD8
+        tay                             // 9BD9
+        lda     $0E00,y                 // 9BDA
+        bcc     l9BF2                   // 9BDD
+l9BDF:
+        lda     #$0E                    // 9BDF
+        cpx     #$29                    // 9BE1
+        adc     #$00                    // 9BE3
+        sta     $FE                     // 9BE5
+        lda     #$0A                    // 9BE7
+        clc                             // 9BE9
+l9BEA:
+        adc     #$06                    // 9BEA
+        dex                             // 9BEC
+        bpl     l9BEA                   // 9BED
+        tay                             // 9BEF
+        lda     ($FD),y                 // 9BF0
+l9BF2:
+        ldy     $24                     // 9BF2
+        cmp     $13                     // 9BF4
+        rts                             // 9BF6
+// copy the code below to $0351 and run it there with bank 2 mapped
+e9BF7:
+        ldx     #$AE                    // 9BF7
+l9BF9:
+        lda     rom_9C08-1,x            // 9BF9
+        sta     $0350,x                 // 9BFC
+        dex                             // 9BFF
+        bne     l9BF9                   // 9C00
+        jsr     bank_call+2             // 9C02
+        .word   $0351                   // 9C05 RAM $0351 with bank 2 mapped
+        rts                             // 9C07
 // ---- code copied to $0351 before use (174 bytes) ----
 rom_9C08:
         .pseudopc $0351 {
-        jsr     $8698                   // 0351 bank 2: dsk_enter
+        jsr     bank2.dsk_enter         // 0351 (bank 2 mapped)
         txs                             // 0354
         ldy     #$19                    // 0355
-        jsr     $88FD                   // 0357 bank 2: upload_1541
-        jsr     $8E0A                   // 035A bank 2
+        jsr     bank2.upload_1541       // 0357 (bank 2 mapped)
+        jsr     bank2.save_ram_setup    // 035A (bank 2 mapped)
         sty     $FB                     // 035D
 r351b_035F:
         ldy     #$12                    // 035F
@@ -554,15 +442,15 @@ r351b_037F:
         ldx     $FB                     // 0389
         inc     $FB                     // 038B
         lda     $03D6,x                 // 038D
-        jsr     $8239                   // 0390 bank 2: tx_byte
-        jsr     $8242                   // 0393 bank 2: tx_page
+        jsr     bank2.tx_byte           // 0390 (bank 2 mapped)
+        jsr     bank2.tx_page           // 0393 (bank 2 mapped)
         ldy     $0200                   // 0396
         bne     r351b_035F              // 0399
 r351b_039B:
-        lda     $9351,y                 // 039B bank 2
+        lda     bank2.d_drv_loader_boot-1,y// 039B (bank 2 mapped)
         cpy     #$7F                    // 039E
         bcc     r351b_03A5              // 03A0
-        lda     $93C2,y                 // 03A2 bank 2: d_drv_pages
+        lda     bank2.d_drv_pages,y     // 03A2 (bank 2 mapped)
 r351b_03A5:
         sta     $0200,y                 // 03A5
         iny                             // 03A8
@@ -580,12 +468,12 @@ r351b_03AB:
         inc     $FB                     // 03BC
         lda     $03D6,x                 // 03BE
         beq     r351b_03CC              // 03C1
-        jsr     $8239                   // 03C3 bank 2: tx_byte
-        jsr     $8242                   // 03C6 bank 2: tx_page
+        jsr     bank2.tx_byte           // 03C3 (bank 2 mapped)
+        jsr     bank2.tx_page           // 03C6 (bank 2 mapped)
         jmp     r351b_03AB              // 03C9
 r351b_03CC:
-        jsr     $8239                   // 03CC bank 2: tx_byte
-        jmp     $8728                   // 03CF bank 2: dsk_leave
+        jsr     bank2.tx_byte           // 03CC (bank 2 mapped)
+        jmp     bank2.dsk_leave         // 03CF (bank 2 mapped)
         .byte   $0C                     // 03D2
         .byte   $0F                     // 03D3
         .byte   $12                     // 03D4
@@ -599,22 +487,15 @@ r351b_03CC:
         .byte   $03                     // 03DC
         .byte   $06                     // 03DD
         .byte   $00                     // 03DE
-        .byte   $5D                     // 03DF
-        .byte   $9D                     // 03E0
-        .byte   $5B                     // 03E1
-        .byte   $9E                     // 03E2
-        .byte   $24                     // 03E3
-        .byte   $81                     // 03E4
-        .byte   $00                     // 03E5
-        .byte   $83                     // 03E6
-        .byte   $B5                     // 03E7
-        .byte   $96                     // 03E8
-        .byte   $B5                     // 03E9
-        .byte   $97                     // 03EA
-        .byte   $B5                     // 03EB
-        .byte   $98                     // 03EC
-        .byte   $00                     // 03ED
-        .byte   $02                     // 03EE
+// sources of the LOADER file sectors (bank 2 mapped), see bank 2 loader_prg
+        .word   bank2.d_loader_prg      // 03DF
+        .word   bank2.d_loader_prg+$FE  // 03E1
+        .word   bank2.std_load          // 03E3
+        .word   bank2.warp_rx_sector    // 03E5
+        .word   bank2.d_warp_loader     // 03E7
+        .word   bank2.d_warp_loader+$100 // 03E9
+        .word   bank2.d_warp_loader+$200 // 03EB
+        .word   $0200                   // 03ED
         .byte   $00                     // 03EF
         .byte   $00                     // 03F0
         .byte   $00                     // 03F1

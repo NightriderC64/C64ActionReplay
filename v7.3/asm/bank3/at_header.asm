@@ -8,7 +8,7 @@
 
 at_header:
         jsr     bank_call+2             // 897A
-        .word   $89D1                   // 897D -> bank 2: detect_drive
+        .word   bank2.detect_drive      // 897D -> bank 2: detect_drive
         beq     l89F8                   // 897F
         php                             // 8981
         lda     #$12                    // 8982
@@ -32,7 +32,7 @@ l898D:
         ldx     #$0F                    // 89A1
         stx     $FD                     // 89A3
         jsr     bank_call+1             // 89A5
-        .word   $8027                   // 89A8 bank 1: read block
+        .word   bank1.jt_block_read     // 89A8 bank 1: read block
         pla                             // 89AA
         sta     $B7                     // 89AB
         pla                             // 89AD
@@ -40,7 +40,7 @@ l898D:
         pla                             // 89B0
         sta     $BC                     // 89B1
         jsr     bank_call+2             // 89B3
-        .word   $82AB                   // 89B6 -> bank 2: print_status
+        .word   bank2.print_status      // 89B6 -> bank 2: print_status
         bcs     at_h_b0                 // 89B8
         ldy     #$00                    // 89BA
 l89BC:
@@ -73,14 +73,14 @@ l89E2:
         ldy     #$00                    // 89E4
         ldx     #$0F                    // 89E6
         jsr     bank_call+1             // 89E8
-        .word   $802A                   // 89EB bank 1: write block
+        .word   bank1.jt_block_write    // 89EB bank 1: write block
 
 // bank 0 $8012 (A=$9A, Y=$0F, X=1)
 at_h_b0:
-        lda     #$9A                    // 89ED
+        lda     #>cram_page_9A          // 89ED
         ldy     #$0F                    // 89EF
         ldx     #$01                    // 89F1
         jsr     bank_call               // 89F3
-        .word   $8012                   // 89F6 -> bank 0
+        .word   bank0.e8012             // 89F6 -> bank 0
 l89F8:
         rts                             // 89F8

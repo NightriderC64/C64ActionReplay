@@ -7,10 +7,11 @@
 
 // E: POKES
 menu_pokes:
-        lda     #$47                    // 963E
-        ldy     #$96                    // 9640
+        lda     #<l9647                 // 963E
+        ldy     #>l9647                 // 9640
         jsr     s9D72                   // 9642
         bne     l964D                   // 9645
+l9647:
         jsr     s9692                   // 9647
         ldx     #$FB                    // 964A
         txs                             // 964C

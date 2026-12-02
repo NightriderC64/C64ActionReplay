@@ -35,7 +35,7 @@ l87B5:
         jsr     std_load                // 87B8
         jmp     dsk_leave               // 87BB
 load_slow:
-        ldx     #$9F                    // 87BE
+        ldx     #>cram_io2              // 87BE
         ldy     #$08                    // 87C0
         jsr     io2_bank_saving         // 87C2
         bne     l879F                   // 87C5
@@ -65,6 +65,7 @@ l87E5:
         lda     $90                     // 87F9
         bmi     l880C                   // 87FB
         jsr     load_chain              // 87FD
+l8800:
         lda     #$40                    // 8800
 .label l8803 = * + 1
         bit     $03A9                   // 8802
@@ -99,8 +100,8 @@ l8824:
         jsr     tx_byte                 // 8833
         lda     $3D                     // 8836
         jsr     tx_byte                 // 8838
-        lda     #$B5                    // 883B
-        ldy     #$96                    // 883D
+        lda     #<d_warp_loader         // 883B
+        ldy     #>d_warp_loader         // 883D
         ldx     #$03                    // 883F
         jsr     tx_pages                // 8841
         jsr     warp_rx_sector          // 8844

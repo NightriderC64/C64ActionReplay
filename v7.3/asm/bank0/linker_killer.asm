@@ -9,7 +9,7 @@
 menu_linker:
         jsr     s9D11                   // 8FF1
         jsr     bank_call+1             // 8FF4
-        .word   $8024                   // 8FF7 -> bank 1: jt_tape_load
+        .word   bank1.jt_tape_load      // 8FF7 -> bank 1: jt_tape_load
         jsr     print_inline_y          // 8FF9
         .byte   $0D,$4F,$4B,$0D,$00     // 8FFC
         jmp     l9168                   // 9001
@@ -55,8 +55,8 @@ l906F:
         lda     #$04                    // 907B
         sta     $8F                     // 907D
         jsr     s8816                   // 907F
-        lda     #$92                    // 9082
-        ldy     #$90                    // 9084
+        lda     #<e9092                 // 9082
+        ldy     #>e9092                 // 9084
         jsr     s882B                   // 9086
         jsr     s88BD                   // 9089
 l908C:

@@ -37,7 +37,9 @@ d_drv_pages:
         .byte   $0A,$29,$0F,$8D,$00,$18,$A4,$10// 94A2
         .byte   $A9,$08,$C8,$8D,$00,$18,$60,$0F// 94AA
         .byte   $07,$0D,$05,$0B,$03,$09,$01,$0E// 94B2
-        .byte   $06,$0C,$04,$0A,$02,$08,$00,$20// 94BA
+        .byte   $06,$0C,$04,$0A,$02,$08,$00// 94BA
+d_drv_load:
+        .byte   $20                     // 94C1 LOAD track loader, runs at $0400
         .byte   $A1,$03,$A6,$43,$86,$C3,$A9,$07// 94C2
         .byte   $85,$31,$A9,$FF,$9D,$DF,$07,$CA// 94CA
         .byte   $D0,$FA,$A9,$7F,$85,$C2,$A5,$43// 94D2
@@ -100,7 +102,9 @@ d_drv_pages:
         .byte   $4C,$34,$03,$FF,$0E,$0F,$07,$FF// 969A
         .byte   $0A,$0B,$03,$FF,$FF,$0D,$05,$FF// 96A2
         .byte   $00,$09,$01,$FF,$06,$0C,$04,$FF// 96AA
-        .byte   $02,$08,$FF,$4C,$56,$04,$A9,$B0// 96B2
+        .byte   $02,$08,$FF             // 96B2
+d_warp_loader:
+        .byte   $4C,$56,$04,$A9,$B0     // 96B5 WARP loader (drive code, 3 pages)
         .byte   $20,$85,$03,$28,$D0,$F5,$A5,$0E// 96BA
         .byte   $85,$18,$A5,$0F,$85,$19,$AD,$07// 96C2
         .byte   $1C,$A0,$01,$8C,$05,$1C,$8D,$07// 96CA

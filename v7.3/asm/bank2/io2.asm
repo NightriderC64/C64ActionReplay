@@ -7,6 +7,7 @@
 
 
 // LDA ($BB),Y with the kernal mapped in
+        pin($9F80)
 io2_name_byte:
         dec     $01                     // 9F80
         lda     ($BB),y                 // 9F82
@@ -36,7 +37,10 @@ io2_msg_searching:
         jsr     k_msg_searching         // 9FB3
         inc     $01                     // 9FB6
         rts                             // 9FB8
-        .byte   $EA,$2C,$80,$80,$68,$60 // 9FB9
+        nop                             // 9FB9
+        bit     ROML_DUMMY              // 9FBA
+        pla                             // 9FBD
+        rts                             // 9FBE
 
 // switch cartridge banks through the $DE00 register
 io2_bank_switch:
@@ -46,14 +50,14 @@ io2_bank_switch:
         pha                             // 9FC3
         lda     #$20                    // 9FC4
         sta     AR_CTRL                 // 9FC6
-        bit     $8080                   // 9FC9
-        bit     $8080                   // 9FCC
+        bit     ROML_DUMMY              // 9FC9
+        bit     ROML_DUMMY              // 9FCC
 s9FCF:
         pha                             // 9FCF
-        lda     $DFF2                   // 9FD0
+        lda     io2_cfg_tab+4+IO2       // 9FD0
         sta     AR_CTRL                 // 9FD3
         pla                             // 9FD6
-        sta     $DFF7                   // 9FD7
+        sta     cram_cfg+IO2            // 9FD7
         sta     AR_CTRL                 // 9FDA
         rts                             // 9FDD
 l9FDE:
@@ -67,6 +71,14 @@ l9FE3:
         jsr     s9FCF+$4000             // 9FE7
         lda     $9E                     // 9FEA
         rts                             // 9FEC
-        .byte   $10,$00,$08,$10,$18,$20,$12,$EA// 9FED
-        .byte   $EA,$EA,$EA,$4C,$4F,$41,$44,$45// 9FF5
-        .byte   $52,$00,$00             // 9FFD
+// $DE00 values: this bank, then the bank_call table (banks 0-3, 4 = RAM, 5 = cartridge off)
+        pin($9FED)
+io2_cfg_self:
+        .byte   $10                     // 9FED
+io2_cfg_tab:
+        .byte   $00,$08,$10,$18,$20,$12,$EA// 9FEE
+        .byte   $EA,$EA,$EA             // 9FF5
+io2_loader_name:
+        .text   "LOADER"                // 9FF8
+        .byte   $00,$00                 // 9FFE
+        pin($A000)

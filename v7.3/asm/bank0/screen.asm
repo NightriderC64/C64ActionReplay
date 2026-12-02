@@ -80,7 +80,7 @@ l9E5D:
         adc     #$00                    // 9E6A
         cmp     #$0A                    // 9E6C
         bcs     l9E72                   // 9E6E
-        adc     #$80                    // 9E70
+        adc     #>CRAM                  // 9E70 pages $00-$09 are kept in cart RAM
 l9E72:
         sta     $02EC                   // 9E72
         ldx     #$34                    // 9E75

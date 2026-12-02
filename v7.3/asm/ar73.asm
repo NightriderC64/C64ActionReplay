@@ -16,10 +16,20 @@
 .encoding "ascii"
 #import "symbols.asm"
 
+#if !RELOC_TEST
 .segmentdef Bank0 [start=$8000, min=$8000, max=$9fff, fill, fillByte=$00]
 .segmentdef Bank1 [start=$8000, min=$8000, max=$9fff, fill, fillByte=$00]
 .segmentdef Bank2 [start=$8000, min=$8000, max=$9fff, fill, fillByte=$00]
 .segmentdef Bank3 [start=$8000, min=$8000, max=$9fff, fill, fillByte=$00]
+#else
+// Relocation test (make reloctest): every bank is assembled at another address (bank n at
+// $8000 + (n+1) * $0111) and tools/reloc_check.py checks that every reference to the ROM moved
+// with it.  The result is not a working ROM.
+.segmentdef Bank0 [start=$8111, max=$bfff]
+.segmentdef Bank1 [start=$8222, max=$bfff]
+.segmentdef Bank2 [start=$8333, max=$bfff]
+.segmentdef Bank3 [start=$8444, max=$bfff]
+#endif
 
 .file [name="bank0.bin", type="bin", segments="Bank0"]
 .file [name="bank1.bin", type="bin", segments="Bank1"]

@@ -8,13 +8,13 @@ freeze_save:
         ldx     #$00                    // 8C37
 l8C39:
         lda     $00,x                   // 8C39
-        sta     cart_vectors,x          // 8C3B
+        sta     CRAM,x                  // 8C3B zero page -> cart RAM
         lda     $0100,x                 // 8C3E
-        sta     $8100,x                 // 8C41
+        sta     CRAM+$0100,x            // 8C41
         cpx     #$F7                    // 8C44
         bcs     l8C4E                   // 8C46
-        lda     $FF00,x                 // 8C48
-        sta     io2_signature,x         // 8C4B
+        lda     io2_signature+ULTIMAX,x // 8C48 ROM I/O-2 page (ultimax) -> cart RAM
+        sta     cram_io2,x              // 8C4B
 l8C4E:
         cpx     #$02                    // 8C4E
         bcc     l8C56                   // 8C50
@@ -55,38 +55,38 @@ l8C56:
         stx     $E6                     // 8C84
         ldx     #$FB                    // 8C86
         txs                             // 8C88
-        ldy     $FFF5                   // 8C89
+        ldy     io2_cfg_tab+7+ULTIMAX   // 8C89
         ldx     #$07                    // 8C8C
 l8C8E:
-        lda     $9FF8,x                 // 8C8E
-        cmp     $FF00,x                 // 8C91
+        lda     cram_io2+$F8,x          // 8C8E
+        cmp     io2_signature+ULTIMAX,x // 8C91
         bne     l8CA1                   // 8C94
         dex                             // 8C96
         bpl     l8C8E                   // 8C97
-        ldy     $9FF7                   // 8C99
+        ldy     cram_cfg                // 8C99
         bne     l8CA1                   // 8C9C
         ldy     #$0A                    // 8C9E
         nop                             // 8CA0
 l8CA1:
         lda     $0331                   // 8CA1
         ora     $0333                   // 8CA4
-        cmp     #$DF                    // 8CA7
+        cmp     #>(bank1.io2_load+IO2)  // 8CA7 LOAD/SAVE vectors in I/O-2?
         bne     l8CAD                   // 8CA9
         bit     $0A                     // 8CAB
 l8CAD:
         sty     $EB                     // 8CAD
-        lda     #$8C                    // 8CAF
+        lda     #>(e8CBF-1)             // 8CAF
         pha                             // 8CB1
-        lda     #$BE                    // 8CB2
+        lda     #<(e8CBF-1)             // 8CB2
         pha                             // 8CB4
         lda     #$02                    // 8CB5
-        ldy     #$82                    // 8CB7
+        ldy     #>(CRAM+$0200)          // 8CB7 $0200-$09FF <-> CRAM
         ldx     #$08                    // 8CB9
         jmp     io2_copy_write          // 8CBB
         .byte   $EA                     // 8CBE
 e8CBF:
-        ldx     #$35                    // 8CBF
-        ldy     #$8E                    // 8CC1
+        ldx     #<nmi_cia2              // 8CBF
+        ldy     #>nmi_cia2              // 8CC1
         stx     $0318                   // 8CC3
         sty     $0319                   // 8CC6
         ldx     #$2F                    // 8CC9
@@ -236,7 +236,7 @@ l8DD4:
         jmp     (cart_vectors+2)        // 8DE6
 l8DE9:
         ldy     #$08                    // 8DE9
-        ldx     #$9F                    // 8DEB
+        ldx     #>cram_io2              // 8DEB
         jmp     l9FAE                   // 8DED
 s8DF0:
         lda     $D0                     // 8DF0

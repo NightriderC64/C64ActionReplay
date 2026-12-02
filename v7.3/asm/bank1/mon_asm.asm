@@ -61,9 +61,9 @@ l9599:
 l95AA:
         asl     $A7                     // 95AA
         bcc     l95BC                   // 95AC
-        lda     $972C,x                 // 95AE
+        lda     mon_tables+$D1,x        // 95AE
         jsr     CHROUT                  // 95B1
-        lda     $9732,x                 // 95B4
+        lda     mon_tables+$D7,x        // 95B4
         beq     l95BC                   // 95B7
         jsr     CHROUT                  // 95B9
 l95BC:
@@ -108,7 +108,7 @@ s95EF:
         tay                             // 95EF
         lda     mon_tables,y            // 95F0
         sta     $22                     // 95F3
-        lda     $969B,y                 // 95F5
+        lda     mon_tables+$40,y        // 95F5
         sta     $23                     // 95F8
 l95FA:
         lda     #$00                    // 95FA
@@ -137,7 +137,7 @@ s9611:
 l9620:
         lsr                             // 9620
         tax                             // 9621
-        lda     $96DB,x                 // 9622
+        lda     mon_tables+$80,x        // 9622
         bcs     l962B                   // 9625
         lsr                             // 9627
         lsr                             // 9628
@@ -154,7 +154,7 @@ l9630:
 l9635:
         tax                             // 9635
         php                             // 9636
-        lda     $971F,x                 // 9637
+        lda     mon_tables+$C4,x        // 9637
         sta     $A7                     // 963A
         and     #$03                    // 963C
         sta     $A8                     // 963E
@@ -335,7 +335,7 @@ l97FB:
         ldx     $A7                     // 9804
         stx     $64                     // 9806
         tax                             // 9808
-        lda     $969B,x                 // 9809
+        lda     mon_tables+$40,x        // 9809
         jsr     s98AA                   // 980C
         lda     mon_tables,x            // 980F
         jsr     s98AA                   // 9812
@@ -356,9 +356,9 @@ l981F:
 l982D:
         asl     $A7                     // 982D
         bcc     l983F                   // 982F
-        lda     $972C,x                 // 9831
+        lda     mon_tables+$D1,x        // 9831
         jsr     s98AA                   // 9834
-        lda     $9732,x                 // 9837
+        lda     mon_tables+$D7,x        // 9837
         beq     l983F                   // 983A
         jsr     s98AA                   // 983C
 l983F:

@@ -51,16 +51,17 @@ l8776:
 // F7 SAVE LOADER (bank 2)
 save_loader:
         jsr     bank_call+2             // 877F
-        .word   $8115                   // 8782 -> bank 2: jt_save_loader
+        .word   bank2.jt_save_loader    // 8782 -> bank 2: jt_save_loader
         jmp     press_key               // 8784
 
 // file name input (bank 0); empty -> back to the menu
 input_name:
         jsr     bank_call               // 8787
-        .word   $8057                   // 878A -> bank 0
+        .word   bank0.e8057             // 878A -> bank 0
         bne     print_cr                // 878C
         jmp     menu_restart            // 878E
 print_cr:
+l8791:
         lda     #$0D                    // 8791
         jmp     CHROUT                  // 8793
 
@@ -72,10 +73,10 @@ dos_command:
         ldx     #$10                    // 87A9
         ldy     #$38                    // 87AB
         jsr     bank_call               // 87AD
-        .word   $805D                   // 87B0 -> bank 0
+        .word   bank0.e805D             // 87B0 -> bank 0
         php                             // 87B2
         jsr     bank_call+2             // 87B3
-        .word   $810F                   // 87B6 -> bank 2: jt_wedge
+        .word   bank2.jt_wedge          // 87B6 -> bank 2: jt_wedge
         plp                             // 87B8
         beq     l87D5                   // 87B9
         jmp     show_status             // 87BB

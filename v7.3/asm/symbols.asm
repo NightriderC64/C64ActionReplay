@@ -38,6 +38,24 @@
 .label CIA2_CRA         = $DD0E
 .label CIA2_CRB         = $DD0F
 .label AR_CTRL          = $DE00
+
+// ---- Fixed cartridge addresses: these do NOT move with the ROM code -------------------------
+// The last ROM page of every bank ($9F00-$9FFF) is also visible at $DF00-$DFFF (I/O-2), so code
+// there is reached as label+IO2.  The I/O-2 page is pinned at $9F00 in every bank (pin_io2 below).
+.const IO2              = $4000             // $9Fxx -> $DFxx
+// In ultimax mode (freeze) the ROM bank is also visible at $E000-$FFFF.
+.const ULTIMAX          = $6000             // $8xxx/$9xxx -> $Exxx/$Fxxx
+// AR cartridge RAM (8 KB), mapped at $8000-$9FFF instead of the ROM when $DE00 bit 5 is set
+// (its last page is then also at $DF00-$DFFF).  While a program is frozen it holds:
+.label CRAM             = $8000             // $8000-$83FF: copy of C64 $0000-$03FF (CRAM+$0330 = saved $0330...)
+.label cram_color       = $9700             // colour RAM packed to nybbles (2 x 256 B), bank 0 ram_ops
+.label cram_9500        = $9500             // $9500-$96FF: copy of C64 $0100-$02FF during disk operations (bank 2)
+.label cram_page_9A     = $9A00             // page copied to $0F00 by @H (bank 3, not analysed yet)
+.label cram_page_9E     = $9E00             // copy of C64 $0800-$08FF while frozen; zero page $02-$3D during disk operations
+.label cram_io2         = $9F00             // copy of the bank 0 I/O-2 page ($9F00-$9FF6); +$F8 = "ACTREP40"
+.label cram_cfg         = $9FF7             // last $DE00 value set by the I/O-2 bank switch (written as cram_cfg+IO2)
+// dummy read in the ROM area right after a $DE00 write; the address is not a reference to ROM content
+.label ROML_DUMMY       = $8080
 .label b_initcz         = $E3BF
 .label b_initmsg        = $E422
 .label b_initv          = $E453
@@ -110,3 +128,12 @@
 .label SCREEN           = $FFED
 .label PLOT             = $FFF0
 .label IOBASE           = $FFF3
+
+// pin(addr): stop the build when this point is not at addr.  Used where the hardware or another
+// bank depends on the address (I/O-2 page, ultimax vectors).  The relocation test build
+// (make reloctest, -define RELOC_TEST) shifts the whole ROM, so the pins are off there.
+.macro pin(addr) {
+#if !RELOC_TEST
+        .errorif * != addr, "pinned address moved: expected $" + toHexString(addr) + ", got $" + toHexString(*)
+#endif
+}

@@ -108,7 +108,7 @@ l8FBC:
         lda     #$20                    // 8FD1
         ldx     #$06                    // 8FD3
         sta     AR_CTRL                 // 8FD5
-        sta     $DFFE                   // 8FD8
+        sta     cram_io2+$FE+IO2        // 8FD8
         stx     AR_CTRL                 // 8FDB
         lda     CIA1_ICR                // 8FDE
         lda     CIA2_ICR                // 8FE1

@@ -137,7 +137,7 @@ at_header:
         jsr     find_char               // 8BFB
         sty     $FE                     // 8BFE
         jsr     bank_call+3             // 8C00
-        .word   $801E                   // 8C03 -> bank 3: jt_at_h
+        .word   bank3.jt_at_h           // 8C03 -> bank 3: jt_at_h
 l8C05:
         rts                             // 8C05
 

@@ -6,7 +6,7 @@
 // ROM $88F6-$8C36
 
 e88F6:
-        lda     $DFF2                   // 88F6
+        lda     io2_cfg_tab+4+IO2       // 88F6
         sta     AR_CTRL                 // 88F9
         stx     $0118                   // 88FC
         inx                             // 88FF
@@ -14,7 +14,7 @@ e88F6:
         stx     $0120                   // 8901
         ldx     #$02                    // 8904
 l8906:
-        lda     $9700,y                 // 8906
+        lda     cram_color,y            // 8906
         pha                             // 8909
         and     #$0F                    // 890A
         sta     $D800,y                 // 890C
@@ -46,7 +46,7 @@ l8930:
         lda     $D800,y                 // 893A
         and     #$0F                    // 893D
         ora     #$FF                    // 893F
-        sta     $9700,y                 // 8941
+        sta     cram_color,y            // 8941
         iny                             // 8944
         bne     l8930                   // 8945
         inc     $0109                   // 8947
@@ -61,8 +61,8 @@ e8956:
         dex                             // 895A
         stx     $8F                     // 895B
         dex                             // 895D
-        lda     #$C6                    // 895E
-        ldy     #$8A                    // 8960
+        lda     #<e8AC6                 // 895E
+        ldy     #>e8AC6                 // 8960
         jsr     s882B                   // 8962
         ldx     #$00                    // 8965
         stx     $DC                     // 8967
@@ -75,12 +75,12 @@ l896D:
         sta     $0900,x                 // 8975
         dex                             // 8978
         bne     l896D                   // 8979
-        lda     $DFF5                   // 897B
+        lda     io2_cfg_tab+7+IO2       // 897B
         sta     $08D4                   // 897E
-        lda     #$97                    // 8981
+        lda     #>cram_color            // 8981
         ldy     #$0B                    // 8983
         jsr     s8888                   // 8985
-        lda     #$81                    // 8988
+        lda     #>(CRAM+$0100)          // 8988
         ldy     #$0A                    // 898A
         jsr     s8885                   // 898C
         ldx     #$7A                    // 898F
@@ -93,8 +93,8 @@ l8991:
         sta     $0961                   // 899C
         lda     $91                     // 899F
         sta     $0962                   // 89A1
-        lda     #$C0                    // 89A4
-        ldy     #$89                    // 89A6
+        lda     #<l89C0                 // 89A4
+        ldy     #>l89C0                 // 89A6
         jsr     s882B                   // 89A8
         ldx     #$01                    // 89AB
         ldy     #$08                    // 89AD
@@ -105,7 +105,8 @@ l8991:
         stx     $AE                     // 89B7
         sty     $AF                     // 89B9
         jsr     bank_call+3             // 89BB
-        .word   $8024                   // 89BE -> bank 3: jt_backup
+        .word   bank3.jt_backup         // 89BE -> bank 3: jt_backup
+l89C0:
         inc     $01                     // 89C0
         lda     #$50                    // 89C2
         sta     $8E                     // 89C4
@@ -135,25 +136,25 @@ l89D4:
         jsr     s9F94                   // 89F2
         ldx     #$4F                    // 89F5
 l89F7:
-        lda     $9E90,x                 // 89F7
+        lda     cram_page_9E+$90,x      // 89F7
         sta     $0D00,x                 // 89FA
         dex                             // 89FD
         bpl     l89F7                   // 89FE
-        lda     $9EEC                   // 8A00
+        lda     cram_page_9E+$EC        // 8A00
         asl                             // 8A03
         ror     $0881                   // 8A04
-        lda     $9E6C                   // 8A07
+        lda     cram_page_9E+$6C        // 8A07
         sta     $0834                   // 8A0A
         lda     #$35                    // 8A0D
         sta     $0901                   // 8A0F
-        lda     $9EE8                   // 8A12
+        lda     cram_page_9E+$E8        // 8A12
         ora     #$03                    // 8A15
         sta     $0900                   // 8A17
-        lda     $9EEE                   // 8A1A
+        lda     cram_page_9E+$EE        // 8A1A
         tax                             // 8A1D
-        lda     $9EEF                   // 8A1E
+        lda     cram_page_9E+$EE+1      // 8A1E
         tay                             // 8A21
-        ora     $9EEE                   // 8A22
+        ora     cram_page_9E+$EE        // 8A22
         beq     l8A41                   // 8A25
         stx     $09C5                   // 8A27
         sty     $09C6                   // 8A2A
@@ -170,7 +171,7 @@ l8A3B:
         dex                             // 8A3E
         bpl     l8A3B                   // 8A3F
 l8A41:
-        lda     $9EEC                   // 8A41
+        lda     cram_page_9E+$EC        // 8A41
         ldx     #$8D                    // 8A44
         asl                             // 8A46
         bmi     l8A4C                   // 8A47
@@ -349,12 +350,14 @@ l8B66:
         dec     $90                     // 8B66
         sta     ($90,x)                 // 8B68
         rts                             // 8B6A
+freeze_irq:
 e8B6B:
         sei                             // 8B6B
         pha                             // 8B6C
         lda     #$7F                    // 8B6D
         sta     CIA2_ICR                // 8B6F
         bne     l8B76                   // 8B72
+freeze_nmi:
         sei                             // 8B74
         pha                             // 8B75
 l8B76:
@@ -440,32 +443,32 @@ l8BFE:
         bne     l8BFE                   // 8BFF
         dex                             // 8C01
         bne     l8BFE                   // 8C02
-        lda     #$EC                    // 8C04
+        lda     #>(e8C10+ULTIMAX)       // 8C04 RTS to e8C10+1, ultimax
         pha                             // 8C06
-        lda     #$10                    // 8C07
+        lda     #<(e8C10+ULTIMAX)       // 8C07
         pha                             // 8C09
-        lda     $FFF6                   // 8C0A
-        jmp     $EEB1                   // 8C0D
+        lda     io2_cfg_tab+8+ULTIMAX   // 8C0A
+        jmp     e8EB1+ULTIMAX           // 8C0D set $DE00, RTS
 e8C10:
         nop                             // 8C10
-        lda     #$EC                    // 8C11
+        lda     #>(e8C1D+ULTIMAX)       // 8C11 RTS to e8C1D+1, ultimax
         pha                             // 8C13
-        lda     #$1D                    // 8C14
+        lda     #<(e8C1D+ULTIMAX)       // 8C14
         pha                             // 8C16
-        lda     $FFF4                   // 8C17
-        jmp     $EEB1                   // 8C1A
+        lda     io2_cfg_tab+6+ULTIMAX   // 8C17
+        jmp     e8EB1+ULTIMAX           // 8C1A
 e8C1D:
         nop                             // 8C1D
         ldx     #$07                    // 8C1E
 l8C20:
-        lda     io2_signature,x         // 8C20
-        cmp     $FF00,x                 // 8C23
+        lda     cram_io2,x              // 8C20
+        cmp     io2_signature+ULTIMAX,x // 8C23 signature copy in cart RAM still there?
         bne     freeze_save             // 8C26
         dex                             // 8C28
         bpl     l8C20                   // 8C29
-        lda     #$80                    // 8C2B
+        lda     #>(e800C-1)             // 8C2B
         pha                             // 8C2D
-        lda     #$0B                    // 8C2E
+        lda     #<(e800C-1)             // 8C2E
         pha                             // 8C30
-        lda     SCREEN                  // 8C31
-        jmp     $EEB1                   // 8C34
+        lda     io2_cfg_self+ULTIMAX    // 8C31
+        jmp     e8EB1+ULTIMAX           // 8C34

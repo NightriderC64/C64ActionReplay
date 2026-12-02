@@ -17,21 +17,89 @@ d_loader_prg:
         .text   "B-E 2 0 18 6 "         // 9D80
         .byte   $22,$3A,$A0,$32,$3A,$9E // 9D8D
         .text   "2111"                  // 9D93
-        .byte   $00,$00,$00,$4C,$7D,$08,$A9,$16// 9D97
-        .byte   $A2,$00,$A0,$10,$20,$BD,$FF,$A9// 9D9F
-        .byte   $0F,$85,$B9,$20,$D5,$F3,$20,$D5// 9DA7
-        .byte   $81,$A0,$00,$84,$1F,$C8,$84,$AE// 9DAF
-        .byte   $A9,$08,$85,$AF,$48,$A9,$0C,$48// 9DB7
-        .byte   $A0,$1F,$20,$88,$81,$99,$20,$00// 9DBF
-        .byte   $88,$10,$F7,$29,$0F,$C9,$02,$F0// 9DC7
-        .byte   $08,$A9,$0B,$8D,$11,$D0,$4C,$34// 9DCF
-        .byte   $03,$4C,$24,$81,$A0,$00,$B9,$FB// 9DD7
-        .byte   $09,$99,$24,$81,$B9,$F9,$0A,$99// 9DDF
-        .byte   $00,$83,$B9,$C6,$08,$99,$00,$10// 9DE7
-        .byte   $C8,$D0,$EB,$8C,$05,$02,$20,$F4// 9DEF
-        .byte   $81,$20,$CC,$08,$20,$60,$A5,$AD// 9DF7
-        .byte   $05,$02,$C9,$22,$D0,$F6,$A0,$00// 9DFF
-        .byte   $84,$93,$84,$1F,$C0,$10,$F0,$14// 9E07
-        .byte   $B9,$06,$02,$C9,$22,$D0,$01,$AA// 9E0F
-        .byte   $E0,$22,$D0,$02,$A9,$A0,$99,$06// 9E17
-        .byte   $10,$C8,$D0,$E8,$60     // 9E1F
+        .byte   $00,$00,$00             // 9D97 end of the BASIC program
+
+// The file is written in 254 byte sectors (bank 3 SAVE LOADER, table at $03DF there):
+// d_loader_prg (2 sectors), std_load.. (1), warp_rx_sector.. (1), then the WARP loader pages.
+// So it loads to $0801 + (address - d_loader_prg - 2) for the first two sectors, and std_load and
+// warp_rx_sector arrive at $09FB and $0AF9; the code copies them back to their ROM addresses.
+.function loader_ram(x) { .return x - d_loader_prg + $07FF }
+        .errorif loader_ram(*) != $083C, "LOADER: SYS2108 must stay at $083C"
+        .errorif d_boot_desc - d_loader_prg > 2 * $FE, "LOADER: dir_list must fit in the first two sectors"
+        .errorif open_get_loadaddr > std_load + $FE, "LOADER: std_load..loader_init_ram must fit in one sector"
+        .errorif d_warp_store_verify > warp_rx_sector + $FE, "LOADER: the warp receiver must fit in one sector"
+        .pseudopc $083C {
+ldr_sys2108:
+        jmp     ldr_copy                // 9D9A SYS2108
+ldr_sys2111:
+        lda     #$16                    // 9D9D SYS2111 (after the B-E boot sector)
+        ldx     #$00                    // 9D9F
+        ldy     #$10                    // 9DA1
+        jsr     SETNAM                  // 9DA3 name at $1000
+        lda     #$0F                    // 9DA6
+        sta     $B9                     // 9DA8
+        jsr     k_openser               // 9DAA
+        jsr     bus_init                // 9DAD RAM copy at the ROM address
+        ldy     #$00                    // 9DB0
+        sty     $1F                     // 9DB2
+        iny                             // 9DB4
+        sty     $AE                     // 9DB5
+        lda     #$08                    // 9DB7
+        sta     $AF                     // 9DB9
+        pha                             // 9DBB
+        lda     #$0C                    // 9DBC
+        pha                             // 9DBE
+        ldy     #$1F                    // 9DBF
+ldr_0863:
+        jsr     rx_byte                 // 9DC1
+        sta.abs $0020,y                 // 9DC4
+        dey                             // 9DC7
+        bpl     ldr_0863                // 9DC8
+        and     #$0F                    // 9DCA
+        cmp     #$02                    // 9DCC
+        beq     ldr_087A                // 9DCE
+        lda     #$0B                    // 9DD0
+        sta     VIC_CR1                 // 9DD2
+        jmp     $0334                   // 9DD5 warp receiver copied there by loader_init_ram
+ldr_087A:
+        jmp     std_load                // 9DD8
+ldr_copy:
+        ldy     #$00                    // 9DDB
+ldr_087F:
+        lda     $09FB,y                 // 9DDD third sector of the file
+        sta     std_load,y              // 9DE0
+        lda     $0AF9,y                 // 9DE3 fourth sector
+        sta     warp_rx_sector,y        // 9DE6
+        lda     loader_ram(d_txt_me),y  // 9DE9 "M-E" command and name
+        sta     $1000,y                 // 9DEC
+        iny                             // 9DEF
+        bne     ldr_087F                // 9DF0
+        sty     $0205                   // 9DF2
+        jsr     loader_init_ram         // 9DF5
+        jsr     loader_ram(dir_list)    // 9DF8
+ldr_089D:
+        jsr     b_inline                // 9DFB
+        lda     $0205                   // 9DFE
+        cmp     #$22                    // 9E01
+        bne     ldr_089D                // 9E03
+        ldy     #$00                    // 9E05
+        sty     $93                     // 9E07
+        sty     $1F                     // 9E09
+ldr_08AD:
+        cpy     #$10                    // 9E0B
+        beq     ldr_08C5                // 9E0D
+        lda     $0206,y                 // 9E0F
+        cmp     #$22                    // 9E12
+        bne     ldr_08B9                // 9E14
+        tax                             // 9E16
+ldr_08B9:
+        cpx     #$22                    // 9E17
+        bne     ldr_08BF                // 9E19
+        lda     #$A0                    // 9E1B
+ldr_08BF:
+        sta     $1006,y                 // 9E1D
+        iny                             // 9E20
+        bne     ldr_08AD                // 9E21
+ldr_08C5:
+        rts                             // 9E23
+        }

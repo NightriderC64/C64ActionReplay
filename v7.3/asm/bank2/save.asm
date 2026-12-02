@@ -152,7 +152,7 @@ save_go:
         jsr     scr_cfg                 // 8D4B
         bne     l8D58                   // 8D4E
         jsr     bank_call               // 8D50
-        .word   $801B                   // 8D53 -> bank 0
+        .word   bank0.e801B             // 8D53 -> bank 0
         jsr     scr_blank               // 8D55
 l8D58:
         jsr     save_upload             // 8D58
@@ -267,9 +267,10 @@ l8DF4:
         sta     $0202                   // 8E02
         lda     $C4                     // 8E05
         sta     $0203                   // 8E07
+save_ram_setup:
         ldy     #$3F                    // 8E0A
 l8E0C:
-        lda     $8E1B,y                 // 8E0C
+        lda     save_ram_code-1,y       // 8E0C
         sta.abs $00FF,y                 // 8E0F
         dey                             // 8E12
         bne     l8E0C                   // 8E13

@@ -5,5 +5,6 @@
 // ROM $8000-$8008
 
 cart_vectors:
-        ora     #$80                    // 8000
-        .byte   $0C,$80,$C3,$C2,$CD,$38,$30// 8002
+        .word   e8009                   // 8000 cold start
+        .word   e800C                   // 8002 warm start (NMI)
+        .byte   $C3,$C2,$CD,$38,$30     // 8004 "CBM80"
