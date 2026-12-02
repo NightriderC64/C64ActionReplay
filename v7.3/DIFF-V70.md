@@ -42,6 +42,8 @@ Sumy kontrolne i adresy, które widzi stacja, są **dokładnie takie jak w V6.0 
   oparty jest handler `load_ar7_1541`, więc pasuje nawet lepiej niż do oryginalnego V6.
 * Nic nowego do zrobienia w sd2iec dla tej wersji, poza scaleniem obsługi AR6 do `master`.
 
+„V7.5” i Retro Replay 3.8p/3.8q: `DIFF-V75-RR38.md`.
+
 ## Zmiany względem V6.0 PAL
 
 ### Bank 2 (dysk)
