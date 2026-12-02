@@ -1,0 +1,32 @@
+.filenamespace bank2
+// Action Replay V7.3 PAL - bank 2 ($8000-$9FFF)
+// converted from the ca65 sources generated from spec/bank2.py - this file is the source now
+
+
+#import "bank2/header.asm"
+#import "bank2/jumptab.asm"
+#import "bank2/std_rx.asm"
+#import "bank2/turbo_tx.asm"
+#import "bank2/dos_status.asm"
+#import "bank2/warp_rx.asm"
+#import "bank2/track_rx.asm"
+#import "bank2/load_entry.asm"
+#import "bank2/enter_leave.asm"
+#import "bank2/load_main.asm"
+#import "bank2/dirmatch.asm"
+#import "bank2/upload.asm"
+#import "bank2/detect.asm"
+#import "bank2/drv_boot.asm"
+#import "bank2/filename.asm"
+#import "bank2/wedge.asm"
+#import "bank2/save.asm"
+#import "bank2/drv_save.asm"
+#import "bank2/warp_save.asm"
+#import "bank2/drv_wsave.asm"
+#import "bank2/save_loader.asm"
+#import "bank2/drv_pages.asm"
+#import "bank2/drv_1581.asm"
+#import "bank2/loader_prg.asm"
+#import "bank2/dir_list.asm"
+#import "bank2/tables.asm"
+#import "bank2/io2.asm"

@@ -19,14 +19,16 @@ do obrazu `.crt` albo `.bin` leżącego lokalnie. Wyjątek to istniejące, już 
 | Plik | Zawartość |
 |------|-----------|
 | `README.md` | **najważniejszy**: mapa kodu stacji, sekwencja SAVE turbo, `@S`, WARP, mapa modułów wszystkich 4 banków, polecenia `@` |
-| `spec/bankN.py` → `src/` | źródła strukturalne generowane przez `tools/gen_src.py`; edytuje się spec, `make src`, `make verify` (1:1 z ROM-em) |
+| `asm/` | **źródła** w Kick Assemblerze (od 2026-12-02 edytowane ręcznie): `make`, `make verify ROM=...` (1:1 z ROM-em), `make drivecheck` (CRC kodu stacji względem `drive_code.lock`) |
+| `spec/bankN.py`, `Makefile.ca65` | archiwum: specyfikacje, z których wygenerowano źródła (ca65), potem przekonwertowane do `asm/` |
 | `drive/*.s` | kod stacji 1541 zdeasemblowany pod adresami w stacji, z nazwami procedur DOS 1541 |
 | `DIFF-V6.md`, `DIFF-V6-FASTLOAD.md` | V7.3 a V6.0 PAL: moduł po module oraz fastload/fast save instrukcja po instrukcji |
 | `DIFF-V70.md`, `DIFF-V75-RR38.md` | „V7.0”/„V7.5” (przeróbki V6 grupy Triumwyrat) i Retro Replay 3.8p/3.8q |
 | `tools/` | `upload_crc.py` (sumy CRC kodu stacji tak jak liczy je sd2iec), `diff_v6.py`, `diff_v6_code.py`, `diff_blob.py`, `bytediff.py`, `artrace.py` |
 
-Narzędzia: cc65 (`ca65`/`ld65`/`da65`) nie ma w apt w chmurze, trzeba zbudować z github.com/cc65/cc65 (`make bin`).
-Do `make verify` potrzebny jest `ARv7.3.bin` w `v7.3/` i `python3 drive/gen.py ARv7.3.bin`.
+Narzędzia: Java i `KickAss.jar` (Kick Assembler 5.25, nie jest w repo; theweb.dk jest zablokowane w chmurze, plik
+trzeba dostać od Marcina). Do `make verify` potrzebny jest lokalny `ARv7.3.bin` (`ROM=ścieżka`).
+Archiwum ca65: cc65 nie ma w apt w chmurze, trzeba zbudować z github.com/cc65/cc65 (`make bin`).
 
 ## Układ ROM-u (V7.3, V6 podobnie)
 
@@ -45,7 +47,7 @@ Szczegółowa mapa modułów z adresami: `v7.3/README.md`.
 
 ### Wolne miejsce w ROM-ie V7.3
 
-Razem około 1,8 KB (zakresy oznaczone `'zero'` w `spec/bankN.py`). Największe obszary:
+Razem około 1,8 KB (zakresy oznaczone `'zero'` w `spec/bankN.py`, w `asm/` jako `.fill n, $00`). Największe obszary:
 
 * bank 3 `$9CB6-$9FC2` (~780 B, moduł `free`),
 * bank 1 `$9D6E-$9EFF` (~400 B, zera za tekstami klawiszy F),

@@ -1,0 +1,19 @@
+# Drive code sent by the ROM (written by tools/drive_check.py --update).
+# M-W: sd2iec CRC of the M-W bytes (must be in sd2iec fl_crc_table with the M-E address).
+# PAGE/STAGE: CRC of the first "len" bytes, sent with the 2-bit protocol; sd2iec emulates them.
+# "len" may be lowered by hand to the part that is drive code.  Text after ';' is information only.
+# bank 2: upload $88FF, boot table $9E96, stage table $9EC0
+M-W   X=$00  len  68  -> $0150  M-E $0150  sd2iec CRC $9F5F  ; ROM $8A2F
+M-W   X=$07  len 306  -> $0500  M-E $0500  sd2iec CRC $FB5B  ; ROM $998A
+M-W   X=$0E  len 408  -> $05C6  M-E $0641  sd2iec CRC $6FDC  ; ROM $9A50
+M-W   X=$15  len 170  -> $0300  M-E $0300  sd2iec CRC $82BE  ; ROM $9294
+M-W   X=$1C  len 408  -> $05C6  M-E $061E  sd2iec CRC $6FDC  ; ROM $9A50
+M-W   X=$23  len 306  -> $0500  M-E $0546  sd2iec CRC $FB5B  ; ROM $998A
+PAGE  $0300  len 256  -> $0300                   CRC $7F8B  ; ROM $93C2
+STAGE Y=$00  len 500  -> $0400  exec $0331        CRC $B363  ; ROM $94C1, 2 page(s)
+STAGE Y=$05  len 253  -> $0400  exec $044F        CRC $30DF  ; ROM $8E41, 2 page(s)
+STAGE Y=$0A  len 409  -> $0400  exec $0438        CRC $DC30  ; ROM $9BC4, 2 page(s)
+STAGE Y=$0F  len 383  -> $0400  exec $0400        CRC $6CEF  ; ROM $9115, 2 page(s)
+STAGE Y=$14  len 409  -> $0400  exec $0469        CRC $DC30  ; ROM $9BC4, 2 page(s)
+STAGE Y=$19  len 383  -> $0400  exec $055A        CRC $6CEF  ; ROM $9115, 2 page(s)
+STAGE Y=$1E  len 256  -> $0400  exec $0413        CRC $7B3F  ; ROM $96B5, 1 page(s)

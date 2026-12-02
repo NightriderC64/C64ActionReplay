@@ -1,44 +1,36 @@
-# Action Replay V7.3 (PAL) - disassembly build
-# Requires cc65 (ca65, ld65; da65 only for regenerating the sources).
-CA65 = ca65
-LD65 = ld65
-CFG  = ar7.cfg
-ROM  = ARv7.3.bin
+# Action Replay V7.3 (PAL) - Kick Assembler build
+#
+#   make                       build build/ar73.bin (32 KB) and build/bank0..3.bin
+#   make verify ROM=path.bin   compare the build 1:1 with an original ROM (not in the repo)
+#   make drivecheck            flag changes to the drive code (sd2iec CRCs), see drive_code.lock
+#
+# KICKASS = path to KickAss.jar (Kick Assembler 5.x), default: KickAss.jar in this directory.
 
-BANKS  = bank0 bank1 bank2 bank3
-DRIVE  = boot0150 page0300 load0400 save0400 warpload0400 warpsave0400 scratch0300
+JAVA    ?= java
+KICKASS ?= KickAss.jar
+ROM     ?= ARv7.3.bin
+BUILD   := build
 
-.PHONY: all verify drive clean help src
+SOURCES := $(wildcard asm/*.asm asm/*/*.asm)
 
-all: $(addsuffix .bin,$(BANKS)) drive ## Assemble all banks and drive code
+.PHONY: all verify drivecheck check clean help
 
-# all four banks come from the structured sources in src/ (generated from spec/bankN.py)
-bank%.o: src/bank%.s src/symbols.inc $(wildcard src/bank*/*.s)
-	$(CA65) --cpu 6502 -I src -o $@ $<
+all: $(BUILD)/ar73.bin ## Assemble the ROM
 
-drive/%.o: drive/%.s
-	$(CA65) --cpu 6502 -o $@ $<
+$(BUILD)/ar73.bin: $(SOURCES)
+	@mkdir -p $(BUILD)
+	$(JAVA) -jar $(KICKASS) asm/ar73.asm -odir $(abspath $(BUILD)) -showmem
 
-bank%.bin: bank%.o $(CFG)
-	$(LD65) -C $(CFG) -o $@ $<
+verify: $(BUILD)/ar73.bin ## Compare with the original ROM (ROM=path)
+	python3 tools/verify_rom.py $(BUILD)/ar73.bin $(ROM)
 
-src: ## Regenerate src/ from the annotation specs (needs ARv7.3.bin)
-	python3 tools/symbols.py src/symbols.inc
-	for b in 0 1 2 3; do python3 tools/gen_src.py $(ROM) spec/bank$$b.py src || exit 1; done
+drivecheck: $(BUILD)/ar73.bin ## Check the drive code against drive_code.lock
+	python3 tools/drive_check.py $(BUILD)/ar73.bin
 
-drive: $(addprefix drive/,$(addsuffix .out,$(DRIVE)))
+check: verify drivecheck ## verify + drivecheck
 
-drive/%.out: drive/%.o drive/%.info
-	$(LD65) -t none -S 0x$$(grep -o 'STARTADDR \$$[0-9A-F]*' drive/$*.info | cut -c12-) -o $@ $<
-
-drive/%.bin: $(ROM) drive/gen.py
-	python3 drive/gen.py $(ROM)
-
-verify: all $(addprefix drive/,$(addsuffix .bin,$(DRIVE))) ## Verify banks against ARv7.3.bin and drive code against the extracted blobs
-	@python3 verify.py $(ROM) $(DRIVE)
-
-clean: ## Remove build artifacts
-	rm -f *.o $(addsuffix .bin,$(BANKS)) drive/*.o drive/*.out
+clean: ## Remove build output
+	rm -rf $(BUILD)
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*##' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
