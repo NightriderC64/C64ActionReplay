@@ -3,8 +3,9 @@
 import runpy,sys,collections
 import os
 HERE=os.path.dirname(os.path.abspath(__file__))
-crt=open(sys.argv[1],'rb').read()
-a6=b''.join(crt[o:o+8192] for o in (0x50,0x2060,0x4070,0x6080))
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from romload import load_rom
+a6=load_rom(sys.argv[1])  # reference ROM (.crt or .bin)
 a7=open(sys.argv[2],'rb').read()
 K=8
 # index all v6 k-mers (global offsets)

@@ -1,0 +1,25 @@
+# List the drive code upload tables of an AR ROM (bank 2) and the sd2iec CRCs of each M-W block set.
+# Usage: python3 tools/upload_crc.py ROM [ROM...]   (ROM = .crt or 32 KB .bin; V6.0, V7.0 and V7.3 tested)
+import sys,os
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from romload import load_rom
+def crc16(c,b):  # avr-libc _crc16_update, as in sd2iec doscmd.c
+    c^=b
+    for _ in range(8): c=(c>>1)^0xA001 if c&1 else c>>1
+    return c
+for path in sys.argv[1:]:
+    B=load_rom(path)[2*8192:3*8192]; g=lambda a:B[a-0x8000]; w=lambda a:g(a)|g(a+1)<<8
+    up=B.find(bytes([0x84,0x23,0x8A,0xD0]))      # upload: STY $23 / TXA / BNE
+    code=B[up:up+0x100]
+    i=code.find(b'\xBD'); bd=code[i+1]|code[i+2]<<8                  # LDA d_boot_desc,X
+    j=code.find(b'\xC0',code.find(b'\xB1\x24')); blk=code[j+1]       # CPY #block size
+    k=code.find(b'\xBD',i+3); sd=code[k+1]|code[k+2]<<8              # LDA d_stage_desc,X
+    print(f"{path}: upload ${0x8000+up:04X}, boot desc ${bd:04X}, stage desc ${sd:04X}, M-W block {blk} B")
+    for x in range(0,0x2A,7):
+        src=w(bd+x);mw=w(bd+x+2);me=w(bd+x+4);n=g(bd+x+6)
+        c=0xFFFF
+        for b in B[src-0x8000:src-0x8000+n*blk]: c=crc16(c,b)
+        print(f"  X=${x:02X} ROM ${src:04X}  M-W ${mw:04X} {n}x{blk}={n*blk:3d} B  M-E ${me:04X}  CRC 0x{c:04X}")
+    for y in range(0,0x23,5):
+        src=w(sd+y);p=g(sd+y+2);ex=w(sd+y+3)
+        print(f"  Y=${y:02X} stage ROM ${src:04X}  {p} page(s)  exec ${ex:04X}")
