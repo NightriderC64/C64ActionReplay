@@ -14,7 +14,7 @@ copy_options:
         stx     $FA                     // 9739
         stx     $BA                     // 973B
         jsr     bank_call+2             // 973D
-        .word   $89D1                   // 9740 -> bank 2: detect_drive
+        .word   bank2.detect_drive      // 9740 -> bank 2: detect_drive
         bne     l9746                   // 9742
         dec     $FA                     // 9744
 l9746:
@@ -38,7 +38,7 @@ l9761:
         bne     l9755                   // 9762
 l9764:
         inx                             // 9764
-        lda     $9870,x                 // 9765
+        lda     d9871-1,x               // 9765
         beq     l9761                   // 9768
         jsr     CHROUT                  // 976A
         bcc     l9764                   // 976D
@@ -107,7 +107,7 @@ l97CB:
         sta     $BA                     // 97D1
         beq     l97E2                   // 97D3
         jsr     bank_call+2             // 97D5
-        .word   $89D1                   // 97D8 -> bank 2: detect_drive
+        .word   bank2.detect_drive      // 97D8 -> bank 2: detect_drive
         bne     l97E2                   // 97DA
         pla                             // 97DC
         pla                             // 97DD
@@ -144,6 +144,7 @@ copy_texts:
         .byte   $0D,$0D                 // 9858
         .text   " PRESS SPACE TO START" // 985A
         .byte   $0D,$00                 // 986F
+d9871:
         .text   "FILE"                  // 9871
         .byte   $00                     // 9875
         .text   "MULTI OUTPUT "         // 9876
@@ -227,4 +228,5 @@ l9928:
         clc                             // 9934
 l9935:
         rts                             // 9935
-        .byte   $24                     // 9936
+d9936:
+        .text   "$"                     // 9936

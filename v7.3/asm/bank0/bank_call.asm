@@ -5,6 +5,8 @@
 // JSR bank_call+n / .word target: call target in bank n (0..3), 4/5 = other $DE00 configs.
 // ROM $8EA0-$8EFF
 
+// JSR bank_call+n: the trampoline takes n from the low byte of the JSR operand
+        .errorif (bank_call & $FF) > $FA, "bank_call+5 must not cross a page"
 bank_call:
         nop                             // 8EA0
         nop                             // 8EA1
@@ -48,13 +50,13 @@ l8ED3:
         ldy     #$00                    // 8ED5
         lda     ($A9),y                 // 8ED7
         sec                             // 8ED9
-        sbc     #$A0                    // 8EDA
+        sbc     #<bank_call             // 8EDA JSR operand low byte - bank_call = bank
         tax                             // 8EDC
-        lda     $DFED                   // 8EDD
+        lda     io2_cfg_self+IO2        // 8EDD
         pha                             // 8EE0
-        lda     #$DF                    // 8EE1
+        lda     #>(e9FE3+IO2-1)         // 8EE1 return through the I/O-2 page
         pha                             // 8EE3
-        lda     #$E2                    // 8EE4
+        lda     #<(e9FE3+IO2-1)         // 8EE4
         pha                             // 8EE6
         ldy     #$03                    // 8EE7
         lda     ($A9),y                 // 8EE9
@@ -66,7 +68,7 @@ l8ED3:
         pha                             // 8EF2
         lda     $A5                     // 8EF3
         pha                             // 8EF5
-        lda     $DFEE,x                 // 8EF6
+        lda     io2_cfg_tab+IO2,x       // 8EF6
         ldx     $A6                     // 8EF9
         ldy     $A7                     // 8EFB
         jmp     l9FDE+$4000             // 8EFD

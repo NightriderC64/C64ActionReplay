@@ -103,7 +103,7 @@ l9455:
         stx     $C3                     // 945F
         sty     $C4                     // 9461
         jsr     bank_call+1             // 9463
-        .word   $8021                   // 9466 -> bank 1: jt_tape_save
+        .word   bank1.jt_tape_save      // 9466 -> bank 1: jt_tape_save
         jmp     e8009                   // 9468
 l946B:
         lda     $C2                     // 946B
@@ -129,7 +129,7 @@ s9484:
 l9492:
         sei                             // 9492
         jsr     bank_call+3             // 9493
-        .word   $802A                   // 9496 -> bank 3: jt_tape_save
+        .word   bank3.jt_tape_save      // 9496 -> bank 3: jt_tape_save
         rts                             // 9498
 s9499:
         ldy     #$00                    // 9499
@@ -240,12 +240,13 @@ l9540:
 l9549:
         rts                             // 9549
 pic_formats:
-        .word   $9556                   // 954A
-        .word   $956F                   // 954C
-        .word   $9588                   // 954E
-        .word   $95A5                   // 9550
-        .word   $95BE                   // 9552
-        .word   $95D7                   // 9554
+        .word   pic_fmt0                // 954A
+        .word   pic_fmt0+$19            // 954C
+        .word   pic_fmt0+$32            // 954E
+        .word   pic_fmt0+$4F            // 9550
+        .word   pic_fmt0+$68            // 9552
+        .word   pic_fmt0+$81            // 9554
+pic_fmt0:
         .word   $0001                   // 9556
         .byte   $02,$01,$01,$00,$20,$00,$04,$00// 9558
         .byte   $04,$7F,$1F,$80,$1F,$00,$A0,$00// 9560

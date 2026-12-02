@@ -123,7 +123,7 @@ l8565:
 s8572:
         ldy     #$3F                    // 8572
 l8574:
-        lda     $857F,y                 // 8574
+        lda     e8580-1,y               // 8574
         sta     $03FF,y                 // 8577
         dey                             // 857A
         bne     l8574                   // 857B
@@ -132,20 +132,20 @@ e8580:
         lda     #$23                    // 8580
         sta     AR_CTRL                 // 8582
 l8585:
-        lda     $FF00,y                 // 8585
-        sta     io2_signature,y         // 8588
+        lda     io2_signature+ULTIMAX,y // 8585 ROM I/O-2 page (ultimax, $DE00=$23) -> cart RAM
+        sta     cram_io2,y              // 8588
         iny                             // 858B
         cpy     #$F7                    // 858C
         bne     l8585                   // 858E
         ldy     #$07                    // 8590
 l8592:
         txa                             // 8592
-        sta     io2_signature,y         // 8593
+        sta     cram_io2,y              // 8593
         bmi     l859D                   // 8596
         beq     l85A0                   // 8598
-        lda     $FF00,y                 // 859A
+        lda     io2_signature+ULTIMAX,y // 859A
 l859D:
-        sta     $9FF8,y                 // 859D
+        sta     cram_io2+$F8,y          // 859D
 l85A0:
         dey                             // 85A0
         bpl     l8592                   // 85A1
@@ -275,8 +275,8 @@ l86A1:
         bpl     l8696                   // 86A2
         rts                             // 86A4
 print_menu:
-        lda     #$63                    // 86A5
-        ldy     #$80                    // 86A7
+        lda     #<warm_start            // 86A5
+        ldy     #>warm_start            // 86A7
         sta     $0334                   // 86A9
         sty     $0335                   // 86AC
         jsr     print_inline_y          // 86AF
@@ -364,7 +364,7 @@ menu_directory:
         sta     $BA                     // 87C4
 l87C6:
         jsr     bank_call+2             // 87C6
-        .word   $8118                   // 87C9 -> bank 2: jt_dir
+        .word   bank2.jt_dir            // 87C9 -> bank 2: jt_dir
 press_key:
         jsr     print_inline_y          // 87CB
         .byte   $0D                     // 87CE

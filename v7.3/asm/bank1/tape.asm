@@ -16,24 +16,24 @@ l89EE:
 
 // copied to $0100
 tape_load_code:
-        lda     $DFF3                   // 89FA
+        lda     io2_cfg_tab+5+IO2       // 89FA
         pha                             // 89FD
         sei                             // 89FE
-        lda     $DFF4                   // 89FF
+        lda     io2_cfg_tab+6+IO2       // 89FF
         sta     AR_CTRL                 // 8A02
-        lda     #$DF                    // 8A05
-        sta     $8331                   // 8A07
-        sta     $8333                   // 8A0A
+        lda     #>(io2_load+IO2)        // 8A05
+        sta     CRAM+$0331              // 8A07 saved LOAD vector
+        sta     CRAM+$0333              // 8A0A saved SAVE vector
         tay                             // 8A0D
         txa                             // 8A0E
         clc                             // 8A0F
-        adc     #$82                    // 8A10
-        sta     $8330                   // 8A12
+        adc     #<(io2_load+IO2)        // 8A10
+        sta     CRAM+$0330              // 8A12
         txa                             // 8A15
         clc                             // 8A16
-        adc     #$89                    // 8A17
-        sta     $8332                   // 8A19
-        lda     #$36                    // 8A1C
+        adc     #<(io2_save+IO2)        // 8A17
+        sta     CRAM+$0332              // 8A19
+        lda     #<(io2_stop+IO2)        // 8A1C
         cpx     #$02                    // 8A1E
         beq     l8A29                   // 8A20
         lda     #$ED                    // 8A22
@@ -41,17 +41,17 @@ tape_load_code:
         dex                             // 8A26
         bne     l8A2F                   // 8A27
 l8A29:
-        sta     l8328                   // 8A29
-        sty     l8328+1                 // 8A2C
+        sta     CRAM+$0328              // 8A29 saved STOP vector
+        sty     CRAM+$0329              // 8A2C
 l8A2F:
         ldx     #$07                    // 8A2F
 l8A31:
-        lda     $FF00,x                 // 8A31
-        sta     $9FF8,x                 // 8A34
+        lda     bank0.io2_signature+ULTIMAX,x// 8A31 "ACTREP40" of bank 0 (ultimax, $DE00=$23)
+        sta     cram_io2+$F8,x          // 8A34
         dex                             // 8A37
         bpl     l8A31                   // 8A38
         pla                             // 8A3A
-        sta     $9FF7                   // 8A3B
+        sta     cram_cfg                // 8A3B
         sta     $08EB                   // 8A3E
         sta     AR_CTRL                 // 8A41
         rts                             // 8A44
@@ -59,16 +59,16 @@ e8A45:
         php                             // 8A45
         bcc     l8A58                   // 8A46
         lda     $0331                   // 8A48
-        cmp     #$DF                    // 8A4B
+        cmp     #>(io2_load+IO2)        // 8A4B
         bne     l8A6B                   // 8A4D
         lda     $0330                   // 8A4F
         sec                             // 8A52
-        sbc     #$82                    // 8A53
+        sbc     #<(io2_load+IO2)        // 8A53
         jmp     l8A5E                   // 8A55
 l8A58:
         lda     $0332                   // 8A58
         sec                             // 8A5B
-        sbc     #$89                    // 8A5C
+        sbc     #<(io2_save+IO2)        // 8A5C
 l8A5E:
         clc                             // 8A5E
         adc     #$05                    // 8A5F
@@ -91,7 +91,7 @@ l8A78:
         lda     $93                     // 8A7C
         bcc     l8AA4                   // 8A7E
         jsr     bank_call+2             // 8A80
-        .word   $8100                   // 8A83 -> bank 2: jt_load
+        .word   bank2.jt_load           // 8A83 -> bank 2: jt_load
         php                             // 8A85
         lda     $90                     // 8A86
         cmp     #$FF                    // 8A88
@@ -113,7 +113,7 @@ l8A90:
         jmp     l9F62+$4000             // 8AA1
 l8AA4:
         jsr     bank_call+2             // 8AA4
-        .word   $8103                   // 8AA7 -> bank 2: jt_save
+        .word   bank2.jt_save           // 8AA7 -> bank 2: jt_save
         jmp     l9F62+$4000             // 8AA9
 tape_save_main:
         sei                             // 8AAC
@@ -284,7 +284,7 @@ e8BBB:
 l8BC0:
         ldx     #$0B                    // 8BC0
 l8BC2:
-        lda     $8B57,x                 // 8BC2
+        lda     e8B58-1,x               // 8BC2
         sta     $0100,x                 // 8BC5
         dex                             // 8BC8
         bne     l8BC2                   // 8BC9

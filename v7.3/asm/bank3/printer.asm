@@ -289,7 +289,7 @@ l8F60:
         asl     $AE                     // 8F63
         and     #$0F                    // 8F65
         tax                             // 8F67
-        lda     $9018,x                 // 8F68
+        lda     prt_pixel_tab+$10,x     // 8F68
         pha                             // 8F6B
         lda     prt_pixel_tab,x         // 8F6C
         and     $AF                     // 8F6F
@@ -300,7 +300,7 @@ l8F76:
         and     $AF                     // 8F77
         beq     l8F81                   // 8F79
 l8F7B:
-        lda     $8FB4,y                 // 8F7B
+        lda     d8FB0+4,y               // 8F7B
         jsr     s8FAB                   // 8F7E
 l8F81:
         dey                             // 8F81
@@ -336,6 +336,7 @@ s8FAB:
         ora     $9E                     // 8FAB
         sta     $9E                     // 8FAD
         rts                             // 8FAF
+d8FB0:
         .byte   $80,$20,$08,$02,$40,$10,$04,$01// 8FB0
 s8FB8:
         lda     #$2F                    // 8FB8
@@ -469,7 +470,7 @@ l909C:
         bpl     l909C                   // 90A2
         bmi     l90AE                   // 90A4
 l90A6:
-        lda     $9282,x                 // 90A6
+        lda     l9282,x                 // 90A6
         sta     $97,x                   // 90A9
         dex                             // 90AB
         bpl     l90A6                   // 90AC
@@ -543,14 +544,14 @@ l9120:
         and     $AE                     // 912A
         beq     l9135                   // 912C
         lda     $9E                     // 912E
-        ora     $922D,x                 // 9130
+        ora     d9210+$1D,x             // 9130
         sta     $9E                     // 9133
 l9135:
         lda     ($9C),y                 // 9135
         and     $AE                     // 9137
         beq     l9142                   // 9139
         lda     $9E                     // 913B
-        ora     $9231,x                 // 913D
+        ora     d9210+$21,x             // 913D
         sta     $9E                     // 9140
 l9142:
         dex                             // 9142
@@ -642,7 +643,7 @@ s91B2:
         tay                             // 91BF
         pla                             // 91C0
         and     #$07                    // 91C1
-        ora     $9229,y                 // 91C3
+        ora     d9210+$19,y             // 91C3
         clc                             // 91C6
         adc     $C9                     // 91C7
         sta     $AC                     // 91C9
@@ -686,6 +687,7 @@ l91FF:
         sta     $AC                     // 920D
 l920F:
         rts                             // 920F
+d9210:
         .byte   $00,$01,$02,$03,$05,$06,$07,$08// 9210
         .byte   $0A,$0B,$0C,$0D,$0F,$10,$11,$12// 9218
         .byte   $14,$15,$16,$17,$19,$1A,$1B,$1C// 9220
@@ -714,8 +716,14 @@ l9270:
         sta     $00                     // 9278
         rts                             // 927A
 prt_patch_tab:
-        .byte   $4C,$64,$91,$35,$92,$45,$92,$4C// 927B
-        .byte   $8A,$91,$55,$92,$59,$92 // 9283
+// copied to $97-$9D: JMP handler, then two table pointers ($9A, $9C)
+        jmp     e9164                   // 927B
+        .word   d9210+$25               // 927E
+        .word   d9210+$35               // 9280
+l9282:
+        jmp     e918A                   // 9282
+        .word   d9210+$45               // 9285
+        .word   d9210+$49               // 9287
 s9289:
         ora     #$20                    // 9289
 s928B:

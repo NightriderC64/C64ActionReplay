@@ -86,9 +86,9 @@ l8194:
         bne     l8194                   // 8196
         ldx     $0329                   // 8198
         jsr     s81DB                   // 819B
-        cpx     #$DF                    // 819E
+        cpx     #>(io2_stop+IO2)        // 819E
         bne     l81AA                   // 81A0
-        lda     #$36                    // 81A2
+        lda     #<(io2_stop+IO2)        // 81A2
         sta     $0328                   // 81A4
         stx     $0329                   // 81A7
 l81AA:
@@ -100,20 +100,20 @@ l81AA:
         jmp     ($A002)                 // 81B8
 s81BB:
         lda     $0303                   // 81BB
-        cmp     #$DF                    // 81BE
+        cmp     #>(e9F2F+IO2)           // 81BE
         bne     l81DA                   // 81C0
         ldx     $0302                   // 81C2
-        cpx     #$2E                    // 81C5
+        cpx     #<(e9F2F-1+IO2)         // 81C5
         beq     l81DA                   // 81C7
-        lda     #$80                    // 81C9
+        lda     #>(jt_ready-1)          // 81C9
         pha                             // 81CB
-        lda     #$0E                    // 81CC
+        lda     #<(jt_ready-1)          // 81CC
         pha                             // 81CE
         txa                             // 81CF
         sec                             // 81D0
         sbc     #$2D                    // 81D1
         tax                             // 81D3
-        lda     $DFEE,x                 // 81D4
+        lda     io2_cfg_tab+IO2,x       // 81D4
         jmp     l9FE7+$4000             // 81D7
 l81DA:
         rts                             // 81DA

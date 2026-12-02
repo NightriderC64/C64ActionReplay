@@ -10,10 +10,10 @@
 dsk_enter:
         sei                             // 8698
         lda     #$01                    // 8699
-        ldy     #$95                    // 869B
+        ldy     #>cram_9500             // 869B
         ldx     #$02                    // 869D
         jsr     bank_call               // 869F
-        .word   $8015                   // 86A2 -> bank 0
+        .word   bank0.e8015             // 86A2 -> bank 0
         jsr     wait_raster_fc          // 86A4
 l86A7:
         lda.abs $0002,y                 // 86A7
@@ -39,9 +39,9 @@ l86A7:
         sta     $1B                     // 86D8
         lda     #$3F                    // 86DA
         sta     CIA2_DDRA               // 86DC
-        lda     #$2D                    // 86DF
+        lda     #<nmi_abort_load        // 86DF
         sta     $0318                   // 86E1
-        lda     #$80                    // 86E4
+        lda     #>nmi_abort_load        // 86E4
         sta     $0319                   // 86E6
         lda     #$00                    // 86E9
         sta     CIA1_CRA                // 86EB
@@ -103,12 +103,12 @@ l875E:
         bpl     l875E                   // 8765
         ldy     #$01                    // 8767
         ldx     #$02                    // 8769
-        lda     #$80                    // 876B
+        lda     #>bank0.e8015           // 876B RTI to bank 0 io2_copy_write
         pha                             // 876D
-        lda     #$15                    // 876E
+        lda     #<bank0.e8015           // 876E
         pha                             // 8770
         php                             // 8771
-        lda     #$95                    // 8772
+        lda     #>cram_9500             // 8772
         pha                             // 8774
         lda     #$00                    // 8775
         jmp     l9FDE                   // 8777
@@ -118,6 +118,6 @@ wait_raster_fc:
 l877D:
         cmp     VIC_RASTER              // 877D
         bne     l877D                   // 8780
-        ldx     #$9E                    // 8782
+        ldx     #>cram_page_9E          // 8782
         ldy     #$3B                    // 8784
         rts                             // 8786

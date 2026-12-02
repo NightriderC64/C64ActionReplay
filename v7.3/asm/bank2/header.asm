@@ -9,8 +9,9 @@
 
 // CBM80 cartridge header (cold / warm start vectors)
 cart_vectors:
-        .byte   $09,$80,$0C,$80,$C3,$C2,$CD,$38// 8000
-        .byte   $30                     // 8008
+        .word   cart_reset              // 8000 cold start
+        .word   nmi_restore             // 8002 warm start (NMI)
+        .byte   $C3,$C2,$CD,$38,$30     // 8004 "CBM80"
 cart_reset:
         .byte   $4C,$EF,$FC             // 8009
 
@@ -28,7 +29,7 @@ l8017:
         pha                             // 8022
         lda     #$7A                    // 8023
         pha                             // 8025
-        lda     $DFEF                   // 8026
+        lda     io2_cfg_tab+1+IO2       // 8026
         pha                             // 8029
         jmp     l9FE3+$4000             // 802A
 
@@ -90,6 +91,8 @@ l8074:
 
 // JSR bank_call+n / .word target: call target in bank n
 // (n = 0..3 cartridge bank, 4 = ?, 5 = kernal with the cartridge off)
+// JSR bank_call+n: the trampoline takes n from the low byte of the JSR operand
+        .errorif (bank_call & $FF) > $FA, "bank_call+5 must not cross a page"
 bank_call:
         nop                             // 8077
         nop                             // 8078
@@ -123,13 +126,13 @@ l809D:
         ldy     #$00                    // 809F
         lda     ($9E),y                 // 80A1
         sec                             // 80A3
-        sbc     #$77                    // 80A4
+        sbc     #<bank_call             // 80A4 JSR operand low byte - bank_call = bank
         tax                             // 80A6
         lda     #$10                    // 80A7
         pha                             // 80A9
-        lda     #$DF                    // 80AA
+        lda     #>(l9FE3+IO2-1)         // 80AA return through the I/O-2 page
         pha                             // 80AC
-        lda     #$E2                    // 80AD
+        lda     #<(l9FE3+IO2-1)         // 80AD
         pha                             // 80AF
         ldy     #$03                    // 80B0
         lda     ($9E),y                 // 80B2
@@ -141,7 +144,7 @@ l809D:
         pha                             // 80BB
         lda     $A5                     // 80BC
         pha                             // 80BE
-        lda     $DFEE,x                 // 80BF
+        lda     io2_cfg_tab+IO2,x       // 80BF
         ldx     $A6                     // 80C2
         ldy     $A7                     // 80C4
         jmp     l9FDE+$4000             // 80C6

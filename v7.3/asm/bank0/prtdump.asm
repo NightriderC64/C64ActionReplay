@@ -7,10 +7,11 @@
 
 // H: PRINTER DUMP
 menu_printer_dump:
-        lda     #$F9                    // 95F0
-        ldy     #$95                    // 95F2
+        lda     #<l95F9                 // 95F0
+        ldy     #>l95F9                 // 95F2
         jsr     s9D72                   // 95F4
         bne     l95FF                   // 95F7
+l95F9:
         jsr     s9692                   // 95F9
         ldx     #$FB                    // 95FC
         txs                             // 95FE
@@ -36,7 +37,7 @@ l95FF:
         jsr     s8816                   // 962F
         pla                             // 9632
         jsr     bank_call+3             // 9633
-        .word   $801B                   // 9636 -> bank 3: jt_prtdump
+        .word   bank3.jt_prtdump        // 9636 -> bank 3: jt_prtdump
         jsr     s88BD                   // 9638
 l963B:
         jmp     ($0334)                 // 963B

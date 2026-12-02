@@ -137,7 +137,7 @@ l9C5C:
         rts                             // 9C73
 l9C74:
         lda     $0164                   // 9C74
-        cmp     $DFED                   // 9C77
+        cmp     io2_cfg_self+IO2        // 9C77
         beq     l9CB5                   // 9C7A
         jsr     k_clrscr                // 9C7C
         ldx     #$90                    // 9C7F

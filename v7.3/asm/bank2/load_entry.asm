@@ -20,12 +20,12 @@ l864F:
         beq     l8676                   // 865E
         bmi     l8676                   // 8660
         jsr     bank_call               // 8662
-        .word   $8051                   // 8665 -> bank 0
+        .word   bank0.e8051             // 8665 -> bank 0
         jsr     l8676                   // 8667
         pha                             // 866A
         php                             // 866B
         jsr     bank_call               // 866C
-        .word   $8054                   // 866F -> bank 0
+        .word   bank0.e8054             // 866F -> bank 0
         plp                             // 8671
         pla                             // 8672
         jmp     l868A                   // 8673

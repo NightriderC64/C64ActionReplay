@@ -49,7 +49,7 @@ l96D8:
         stx     $0319                   // 96E3
         ldx     #$0D                    // 96E6
 l96E8:
-        lda     $99A2,x                 // 96E8
+        lda     vic_regs+$21,x          // 96E8
         sta     VIC_BG0,x               // 96EB
         dex                             // 96EE
         bne     l96E8                   // 96EF
@@ -67,10 +67,11 @@ l9701:
 l9707:
         jsr     s9827                   // 9707
         nop                             // 970A
+l970B:
         jsr     e99B1                   // 970B
 l970E:
-        lda     #$01                    // 970E
-        ldy     #$97                    // 9710
+        lda     #<l9701                 // 970E
+        ldy     #>l9701                 // 9710
         jsr     s9C91                   // 9712
         cli                             // 9715
         lda     $C5                     // 9716
@@ -106,9 +107,9 @@ l9748:
         txa                             // 9748
         asl                             // 9749
         tax                             // 974A
-        lda     #$97                    // 974B
+        lda     #>(l970B-1)             // 974B
         pha                             // 974D
-        lda     #$0A                    // 974E
+        lda     #<(l970B-1)             // 974E
         pha                             // 9750
         lda     sprite_handlers+1,x     // 9751
         pha                             // 9754
@@ -126,11 +127,11 @@ sprite_handlers:
         .word   e9820-1                 // 976E
         .word   e97F7-1                 // 9770
         .word   l97E1-1                 // 9772
-        .word   $97DE                   // 9774
+        .word   l97DF-1                 // 9774
         .word   l97D5-1                 // 9776
         .word   e979A-1                 // 9778
         .word   l97BB-1                 // 977A
-        .word   $995F                   // 977C
+        .word   e9960-1                 // 977C
         .word   e9978-1                 // 977E
         .word   e9970-1                 // 9780
         .word   e9974-1                 // 9782
@@ -193,6 +194,7 @@ l97D5:
         dey                             // 97DA
         bpl     l97D5                   // 97DB
         bmi     l97EC                   // 97DD
+l97DF:
         dec     $02                     // 97DF
 l97E1:
         lda     ($C1),y                 // 97E1
@@ -309,7 +311,7 @@ s989C:
         ldy     #$22                    // 989F
         sei                             // 98A1
 l98A2:
-        lda     $9980,y                 // 98A2
+        lda     vic_regs-1,y            // 98A2
         sta     $CFFF,y                 // 98A5
         dey                             // 98A8
         bne     l98A2                   // 98A9
@@ -352,7 +354,8 @@ l98BB:
         .byte   $00                     // 995A
         lda     $45                     // 995B
         jmp     l97FB                   // 995D
-        .byte   $E6,$46                 // 9960
+e9960:
+        inc     $46                     // 9960
 s9962:
         lda     $46                     // 9962
         ldx     #$00                    // 9964
@@ -375,6 +378,8 @@ l997A:
         dex                             // 997D
         bpl     l997A                   // 997E
         rts                             // 9980
+// VIC register values $D000-$D02E
+vic_regs:
         .byte   $80,$80,$20,$48,$48,$48,$70,$48// 9981
         .byte   $A0,$3C,$E8,$48,$10,$48,$38,$48// 9989
         .byte   $C0,$1B,$99,$00,$00,$FE,$C8,$10// 9991

@@ -16,12 +16,13 @@ menu_parameters:
         ldy     #$03                    // 910F
 l9111:
         lda     ($BB),y                 // 9111
-        cmp     $9121,y                 // 9113
+        cmp     d_nova,y                // 9113
         bne     l9125                   // 9116
         dey                             // 9118
         bpl     l9111                   // 9119
         jsr     s926E                   // 911B
         jmp     l9160                   // 911E
+d_nova:
         .text   "NOVA"                  // 9121
 l9125:
         lda     #$08                    // 9125
@@ -72,9 +73,9 @@ l916E:
         tya                             // 9180
         asl                             // 9181
         tay                             // 9182
-        lda     $91B6,y                 // 9183
+        lda     param_handlers+1,y      // 9183
         pha                             // 9186
-        lda     $91B5,y                 // 9187
+        lda     param_handlers,y        // 9187
         pha                             // 918A
         ldy     #$00                    // 918B
         rts                             // 918D
@@ -100,6 +101,7 @@ l91AD:
         clc                             // 91AD
         rts                             // 91AE
         .byte   $A9,$40,$85,$90,$D0,$EB // 91AF
+param_handlers:
         .word   l91AD+2-1               // 91B5
         .word   e91C5-1                 // 91B7
         .word   e91CE-1                 // 91B9
@@ -184,7 +186,7 @@ l924B:
         pla                             // 924E
         jsr     s9E05                   // 924F
         jsr     bank_call+1             // 9252
-        .word   $801B                   // 9255 -> bank 1: jt_set_vectors
+        .word   bank1.jt_set_vectors    // 9255 -> bank 1: jt_set_vectors
         lda     #$00                    // 9257
         sta     $B9                     // 9259
         tax                             // 925B
@@ -224,26 +226,26 @@ l9296:
         asl                             // 929A
         asl                             // 929B
         tax                             // 929C
-        lda     $9328,x                 // 929D
+        lda     d9328,x                 // 929D
         sta     $8E                     // 92A0
-        lda     $9329,x                 // 92A2
+        lda     d9328+1,x               // 92A2
         sta     $8F                     // 92A5
         beq     l928D                   // 92A7
         ldy     #$02                    // 92A9
         sei                             // 92AB
 l92AC:
         jsr     $02B3                   // 92AC
-        cmp     $92E2,y                 // 92AF
+        cmp     d92E2,y                 // 92AF
         bne     l9296                   // 92B2
         dey                             // 92B4
         bpl     l92AC                   // 92B5
-        lda     $932A,x                 // 92B7
+        lda     d9328+2,x               // 92B7
         sta     $8E                     // 92BA
-        lda     $932B,x                 // 92BC
+        lda     d9328+3,x               // 92BC
         sta     $8F                     // 92BF
         ldy     #$48                    // 92C1
 l92C3:
-        lda     $92E5,y                 // 92C3
+        lda     d92E2+3,y               // 92C3
         cmp     #$BB                    // 92C6
         bne     l92DA                   // 92C8
         tya                             // 92CA
@@ -259,6 +261,7 @@ l92DA:
         dey                             // 92DD
         bpl     l92C3                   // 92DE
         bmi     l9296                   // 92E0
+d92E2:
         lda     #$F4                    // 92E2
         sta     $AE20                   // 92E4
         .byte   $FF                     // 92E7
@@ -295,6 +298,7 @@ e9320:
         stx     CIA1_DDRA               // 9320
         sty     CIA1_DDRB               // 9323
         beq     l92E8                   // 9326
+d9328:
         cpx     $AF                     // 9328
         brk                             // 932A
         .byte   $AF,$0E,$D0,$09,$D0,$2B,$CF,$D9// 932B

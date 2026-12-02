@@ -3,6 +3,7 @@
 #   make                       build build/ar73.bin (32 KB) and build/bank0..3.bin
 #   make verify ROM=path.bin   compare the build 1:1 with an original ROM (not in the repo)
 #   make drivecheck            flag changes to the drive code (sd2iec CRCs), see drive_code.lock
+#   make reloctest             build with every bank shifted and report hard-coded ROM addresses
 #
 # KICKASS = path to KickAss.jar (Kick Assembler 5.x), default: KickAss.jar in this directory.
 
@@ -13,7 +14,7 @@ BUILD   := build
 
 SOURCES := $(wildcard asm/*.asm asm/*/*.asm)
 
-.PHONY: all verify drivecheck check clean help
+.PHONY: all verify drivecheck reloctest check clean help
 
 all: $(BUILD)/ar73.bin ## Assemble the ROM
 
@@ -27,7 +28,10 @@ verify: $(BUILD)/ar73.bin ## Compare with the original ROM (ROM=path)
 drivecheck: $(BUILD)/ar73.bin ## Check the drive code against drive_code.lock
 	python3 tools/drive_check.py $(BUILD)/ar73.bin
 
-check: verify drivecheck ## verify + drivecheck
+reloctest: ## Relocation test: no hard-coded ROM addresses (WARNINGS=1 lists possible pointers)
+	python3 tools/reloc_check.py $(if $(WARNINGS),--warnings) $(KICKASS) $(JAVA)
+
+check: verify drivecheck reloctest ## verify + drivecheck + reloctest
 
 clean: ## Remove build output
 	rm -rf $(BUILD)

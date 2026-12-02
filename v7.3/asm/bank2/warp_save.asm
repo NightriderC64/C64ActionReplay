@@ -46,13 +46,13 @@ save_exit:
         bne     l8F84                   // 8F7A
         jsr     scr_blank               // 8F7C
         jsr     bank_call               // 8F7F
-        .word   $801E                   // 8F82 -> bank 0
+        .word   bank0.e801E             // 8F82 -> bank 0
 l8F84:
         jmp     dsk_leave               // 8F84
 
 // check the screen setting (bank 0 $9F00 == 'A')
 scr_cfg:
-        ldx     #$9F                    // 8F87
+        ldx     #>cram_io2              // 8F87
         ldy     #$00                    // 8F89
         jsr     io2_bank_saving         // 8F8B
         cmp     #$41                    // 8F8E
@@ -61,10 +61,10 @@ scr_cfg:
 // bank 0 $8012: screen handling around the transfer
 scr_blank:
         lda     #$04                    // 8F91
-        ldy     #$84                    // 8F93
+        ldy     #>(CRAM+$0400)          // 8F93
         ldx     #$06                    // 8F95
         jsr     bank_call               // 8F97
-        .word   $8012                   // 8F9A -> bank 0
+        .word   bank0.e8012             // 8F9A -> bank 0
         rts                             // 8F9C
 
 // memory address of the next sector in disk order (interleave 2)
@@ -84,7 +84,7 @@ warp_next_addr:
 l8FB2:
         ldx     $14                     // 8FB2
         inc     $14                     // 8FB4
-        lda     $903F,x                 // 8FB6
+        lda     d_warp_start+4,x        // 8FB6
 l8FB9:
         sta     $0F                     // 8FB9
         bne     l8FDD                   // 8FBB

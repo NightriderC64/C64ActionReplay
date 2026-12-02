@@ -98,7 +98,9 @@ l8387:
 // copied to $0200: store decoded bytes (LOAD)
 d_warp_store_load:
         .byte   $E6,$01,$68,$49,$F9,$88,$91,$AE// 838C
-        .byte   $D0,$F8,$C6,$01,$4C,$9B,$83// 8394
+        .byte   $D0,$F8,$C6,$01         // 8394
+l8398:
+        jmp     warp_rx_check           // 8398
 
 // checksum, next sector
 warp_rx_check:
@@ -126,6 +128,7 @@ l83B7:
         lda     $3C                     // 83B9
         ora     $3D                     // 83BB
         beq     l83A6                   // 83BD
+l83BF:
         jmp     warp_rx_sector          // 83BF
 d_txt_movecursor:
         .byte   $93                     // 83C2
@@ -137,4 +140,5 @@ d_warp_store_verify:
         .byte   $E6,$01,$68,$49,$F9,$88,$51,$AE// 83EC
         .byte   $05,$90,$85,$90,$98,$D0,$F3,$A5// 83F4
         .byte   $90,$F0,$04,$A9,$30,$85,$90,$C6// 83FC
-        .byte   $01,$4C,$9B,$83         // 8404
+        .byte   $01                     // 8404
+        jmp     warp_rx_check           // 8405

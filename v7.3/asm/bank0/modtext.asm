@@ -42,8 +42,8 @@ l9C07:
         jsr     s8816                   // 9C11
         lda     #$00                    // 9C14
         sta     $8D                     // 9C16
-        lda     #$25                    // 9C18
-        ldy     #$9C                    // 9C1A
+        lda     #<e9C25                 // 9C18
+        ldy     #>e9C25                 // 9C1A
         jsr     s882B                   // 9C1C
         jsr     s88BD                   // 9C1F
         jmp     l908C                   // 9C22

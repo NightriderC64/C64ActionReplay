@@ -5,7 +5,7 @@
 // ROM $8641-$87F4
 
 cmd_monitor:
-        lda     $DFED                   // 8641
+        lda     io2_cfg_self+IO2        // 8641
         ldx     #$00                    // 8644
         jmp     mon_entry               // 8646
 wait_key:
@@ -18,8 +18,8 @@ wait_key:
 // directory to the printer
 dir_print:
         lda     #$01                    // 8652
-        ldx     #$F6                    // 8654
-        ldy     #$DF                    // 8656
+        ldx     #<(io2_dollar+IO2)      // 8654
+        ldy     #>(io2_dollar+IO2)      // 8656
         jsr     SETNAM                  // 8658
         lda     #$03                    // 865B
         sta     $BD                     // 865D
@@ -41,8 +41,8 @@ l866B:
         lda     #$00                    // 867A
         jsr     SETNAM                  // 867C
         jsr     OPEN                    // 867F
-        lda     #$89                    // 8682
-        ldy     #$86                    // 8684
+        lda     #<l8689                 // 8682
+        ldy     #>l8689                 // 8684
         jsr     s870E                   // 8686
 l8689:
         lda     CIA1_PRB                // 8689

@@ -149,7 +149,7 @@ s88DF:
         ldy     #$01                    // 88DF
         ldx     #$02                    // 88E1
 l88E3:
-        lda     $8911,x                 // 88E3
+        lda     d_fkey_chars,x          // 88E3
         cmp     ($D1),y                 // 88E6
         beq     l88F6                   // 88E8
         dex                             // 88EA
@@ -161,25 +161,27 @@ l88E3:
 l88F6:
         lda     $8F                     // 88F6
         bmi     l8906                   // 88F8
-        lda     $8917,x                 // 88FA
+        lda     d_fkey_chars+6,x        // 88FA
         sta     $A8                     // 88FD
-        lda     $8911,x                 // 88FF
+        lda     d_fkey_chars,x          // 88FF
         sta     $AA                     // 8902
         bne     s890B                   // 8904
 l8906:
-        lda     $8914,x                 // 8906
+        lda     d_fkey_chars+3,x        // 8906
         sta     ($D1),y                 // 8909
 s890B:
         lda     #$0D                    // 890B
         sta     $0277                   // 890D
         rts                             // 8910
+d_fkey_chars:
         .byte   $2C,$3A,$3E,$09,$0D,$04,$20,$08// 8911
         .byte   $00                     // 8919
 
 // read a line into $0200
+        .errorif ((l84A0-1) >> 8) > (mon_entry >> 8) || ((l9294-1) >> 8) <= (mon_entry >> 8), "input_line: callers on the wrong side of mon_entry"
 input_line:
         tsx                             // 891A
-        lda     #$8C                    // 891B
+        lda     #>mon_entry             // 891B C=1: called from below the monitor (BASIC), C=0: from the monitor
         cmp     $0102,x                 // 891D
         bcs     l8923                   // 8920
         clc                             // 8922

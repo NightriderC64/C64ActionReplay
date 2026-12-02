@@ -25,7 +25,7 @@ tape_load_main:
         ldx     #$0D                    // 8A0E
         sei                             // 8A10
 l8A11:
-        lda     $8B3B,x                 // 8A11
+        lda     rom_8B3C-1,x            // 8A11
         sta     $0100,x                 // 8A14
         dex                             // 8A17
         bne     l8A11                   // 8A18
@@ -126,7 +126,7 @@ tape_save_main:
         jsr     tape_checksum           // 8ACA
         ldy     #$51                    // 8ACD
 l8ACF:
-        lda     $8C28,y                 // 8ACF
+        lda     rom_8C29-1,y            // 8ACF
         sta.abs $00FF,y                 // 8AD2
         dey                             // 8AD5
         bne     l8ACF                   // 8AD6
@@ -163,6 +163,7 @@ l8B10:
         bne     l8B04                   // 8B16
         lda     $90                     // 8B18
         jsr     tape_put_byte           // 8B1A
+l8B1D:
         jsr     tape_put_byte           // 8B1D
 tape_done:
         lda     #$37                    // 8B20
@@ -286,7 +287,7 @@ tape_checksum:
         pha                             // 8BE0
         ldy     #$0B                    // 8BE1
 l8BE3:
-        lda     $8B30,y                 // 8BE3
+        lda     rom_8B31-1,y            // 8BE3
         sta.abs $004D,y                 // 8BE6
         dey                             // 8BE9
         bne     l8BE3                   // 8BEA
@@ -365,26 +366,20 @@ r100_0138:
         bne     r100_0102               // 013E
         lda     #$37                    // 0140
         sta     $01                     // 0142
-        jmp     $8B1D                   // 0144
-.label l8C70 = rom_8C29 + 71// also called in place from ROM
-        .byte   $20                     // 0147
-        .byte   $D7                     // 0148
-        .byte   $F7                     // 0149
-        .byte   $A0                     // 014A
-        .byte   $AE                     // 014B
-.label l8C75 = rom_8C29 + 76// also called in place from ROM
-        .byte   $B9                     // 014C
-        .byte   $C2                     // 014D
-        .byte   $8C                     // 014E
-        .byte   $99                     // 014F
-        .byte   $50                     // 0150
+        jmp     l8B1D                   // 0144
         }
-        .byte   $03                     // 8C7A
+// runs in place in ROM: copy the tape boot code to $0351
+l8C70:
+        jsr     $F7D7                   // 8C70
+        ldy     #$AE                    // 8C73
+l8C75:
+        lda     rom_8CC3-1,y            // 8C75
+        sta     $0350,y                 // 8C78
         dey                             // 8C7B
         bne     l8C75                   // 8C7C
         ldy     #$0F                    // 8C7E
 l8C80:
-        lda     $8CAA,y                 // 8C80
+        lda     d8CAA,y                 // 8C80
         sta     ($C1),y                 // 8C83
         lda     ($BB),y                 // 8C85
         sta     $0341,y                 // 8C87
@@ -392,17 +387,18 @@ l8C80:
         bpl     l8C80                   // 8C8B
         lda     #$69                    // 8C8D
         jsr     $F869                   // 8C8F
-        ldx     #$AF                    // 8C92
-        ldy     #$8C                    // 8C94
+        ldx     #<tape_boot             // 8C92
+        ldy     #>tape_boot             // 8C94
         stx     $C1                     // 8C96
         sty     $C2                     // 8C98
-        ldx     #$C3                    // 8C9A
-        ldy     #$8C                    // 8C9C
+        ldx     #<rom_8CC3              // 8C9A
+        ldy     #>rom_8CC3              // 8C9C
         stx     $AE                     // 8C9E
         sty     $AF                     // 8CA0
         lda     #$14                    // 8CA2
         jsr     $F869                   // 8CA4
         jmp     tape_done               // 8CA7
+d8CAA:
         .byte   $03,$F0,$02,$04,$03     // 8CAA
 
 // boot code written to tape; copies itself to $0351

@@ -20,10 +20,10 @@ l9911:
         dex                             // 9917
         bpl     l9911                   // 9918
         inx                             // 991A
-        lda     $DFED                   // 991B
+        lda     io2_cfg_self+IO2        // 991B
         sta     $0122                   // 991E
         sta     $013F                   // 9921
-        lda     $DFF4                   // 9924
+        lda     io2_cfg_tab+6+IO2       // 9924
         sta     $012F                   // 9927
 s992A:
         lda     #$AC                    // 992A
@@ -167,7 +167,7 @@ mon_block:
         jsr     s9312                   // 9A2A
 l9A2D:
         jsr     bank_call+2             // 9A2D
-        .word   $810F                   // 9A30 -> bank 2: jt_wedge
+        .word   bank2.jt_wedge          // 9A30 -> bank 2: jt_wedge
         rts                             // 9A32
 l9A33:
         jmp     l9A50                   // 9A33
@@ -292,8 +292,8 @@ open_buffer:
         tay                             // 9AFF
         jsr     SETLFS                  // 9B00
         lda     #$01                    // 9B03
-        ldx     #$62                    // 9B05
-        ldy     #$9B                    // 9B07
+        ldx     #<d9B62                 // 9B05
+        ldy     #>d9B62                 // 9B07
         bne     l9AF5                   // 9B09
 s9B0B:
         jsr.abs $0073                   // 9B0B
@@ -347,4 +347,5 @@ l9B4E:
         jmp     l9A55                   // 9B5C
 l9B5F:
         jmp     l9A75                   // 9B5F
-        .byte   $23                     // 9B62
+d9B62:
+        .text   "#"                     // 9B62

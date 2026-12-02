@@ -186,8 +186,8 @@ l844C:
 
 // F1 disk turbo on/off, F3 file type Nova/slow, F5 start
 nova_options:
-        lda     #$B4                    // 8461
-        ldy     #$84                    // 8463
+        lda     #<nova_text             // 8461
+        ldy     #>nova_text             // 8463
         jsr     b_strout                // 8465
         lda     #$80                    // 8468
         sta     $9D                     // 846A

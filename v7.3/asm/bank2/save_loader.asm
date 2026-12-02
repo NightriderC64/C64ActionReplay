@@ -14,8 +14,8 @@ save_loader:
         jsr     ciout_ax                // 9328
         jsr     UNLSN                   // 932B
         lda     #$06                    // 932E
-        ldx     #$F8                    // 9330
-        ldy     #$DF                    // 9332
+        ldx     #<(io2_loader_name+IO2) // 9330
+        ldy     #>(io2_loader_name+IO2) // 9332
         jsr     SETNAM                  // 9334
         jsr     k_msg_saving            // 9337
         lda     #$61                    // 933A
@@ -25,7 +25,7 @@ save_loader:
         bcs     l9350                   // 9345
         jsr     k_closeser              // 9347
         jsr     bank_call+3             // 934A
-        .word   $8039                   // 934D -> bank 3: jt_dc_9BF7
+        .word   bank3.jt_dc_9BF7        // 934D -> bank 3: jt_dc_9BF7
         clc                             // 934F
 l9350:
         rts                             // 9350

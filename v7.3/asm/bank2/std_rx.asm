@@ -156,14 +156,14 @@ l81EE:
 loader_init_ram:
         lda     #$2C                    // 81F4
         sta     l8387+2                 // 81F6
-        sta     $8398                   // 81F9
+        sta     l8398                   // 81F9 JMP -> BIT
         ldx     #$34                    // 81FC
         ldy     #$03                    // 81FE
-        stx     $83C0                   // 8200
-        sty     $83C1                   // 8203
+        stx     l83BF+1                 // 8200 JMP $0334
+        sty     l83BF+2                 // 8203
         ldy     #$C3                    // 8206
 l8208:
-        lda     $82FF,y                 // 8208
+        lda     warp_rx_sector-1,y      // 8208 copy to $0334
         sta     $0333,y                 // 820B
         dey                             // 820E
         bne     l8208                   // 820F

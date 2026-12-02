@@ -30,7 +30,8 @@ e99C2:
         cmp     #$07                    // 99DF
 l99E1:
         rts                             // 99E1
-        .byte   $20,$C2,$99,$20,$FC,$99 // 99E2
+        jsr     e99C2                   // 99E2
+        jsr     e99FC                   // 99E5
 l99E8:
         jsr     k_ioinit                // 99E8
         jsr     l97EC                   // 99EB
@@ -69,7 +70,7 @@ l9A27:
         ldy     #$09                    // 9A2E
         lda     #$07                    // 9A30
         jsr     bank_call+3             // 9A32
-        .word   $8027                   // 9A35 -> bank 3: jt_tape_load
+        .word   bank3.jt_tape_load      // 9A35 -> bank 3: jt_tape_load
 l9A37:
         rts                             // 9A37
 s9A38:
@@ -137,7 +138,7 @@ s9AB1:
         cmp     #$08                    // 9AB6
         bcc     l9ABF                   // 9AB8
         jsr     bank_call+2             // 9ABA
-        .word   $811B                   // 9ABD -> bank 2: jt_status
+        .word   bank2.jt_status         // 9ABD -> bank 2: jt_status
 l9ABF:
         rts                             // 9ABF
 
